@@ -2,7 +2,8 @@
      Figures come from the bus's OMSI engine and gearbox files, except those marked TUNE.
      The idea of driving the vehicle by adjusting VELOCITY BODY Z comes from WombiiActual's fire truck;
      the logic below was written for this bus.
-     L:BUS_Selector  0 = neutral, 1 = drive, 2 = reverse -->
+     L:BUS_Selector  0 = neutral, 1 = drive, 2 = reverse
+     L:BUS_DoorPos   0 = closed, 100 = open. The throttle is ignored while the doors are open. -->
 <Component ID="BUS_Drivetrain">
   <UseTemplate Name="ASOBO_GT_Update">
     <UPDATE_ONCE>True</UPDATE_ONCE>
@@ -20,7 +21,8 @@
       (E:SIMULATION TIME, second) (L:BUS_LastTime, number) - 0 max 0.2 min (&gt;L:BUS_dt, number)
       (E:SIMULATION TIME, second) (&gt;L:BUS_LastTime, number)
       (A:VELOCITY BODY Z, meters per second) (&gt;L:BUS_v, number)
-      (A:GENERAL ENG THROTTLE LEVER POSITION:1, percent) 100 / 0 max 1 min (&gt;L:BUS_Pedal, number)
+      (A:GENERAL ENG THROTTLE LEVER POSITION:1, percent) 100 / 0 max 1 min
+      (L:BUS_DoorPos, number) 2 &lt; * (&gt;L:BUS_Pedal, number)
 
       (L:BUS_v, number) abs 0.419 / 9.5493 * 5.74 * (&gt;L:BUS_ShaftRPM, number)
 

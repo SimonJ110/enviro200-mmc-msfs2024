@@ -11,8 +11,8 @@ Tools and code for a private, personal conversion of an OMSI 2 bus into a drivab
 | Import into Blender with doors, wheels, steering, wipers and ramp | Done |
 | MSFS materials, interior and exterior models, LODs | Done |
 | Engine and gearbox code | Tested in a simulation, not yet in MSFS |
-| MSFS package, flight model, contact points and cameras | To do |
-| Door and light switches, dashboard needles, live mirrors | To do |
+| MSFS package, flight model, contact points and cameras | First version, not yet tried in MSFS |
+| Doors, lights, dials, mirrors, 38 selectable destinations | First version, not yet tried in MSFS |
 | Driver's screen, ticket machine, sounds | To do |
 
 ## Contents
@@ -23,6 +23,9 @@ Tools and code for a private, personal conversion of an OMSI 2 bus into a drivab
 | `tools/check_o3d.py` | Checks that the source models are unprotected |
 | `tools/stage1_import.py` | OMSI files to a Blender scene |
 | `tools/stage2_export.py` | Blender scene to MSFS 2024 models |
+| `tools/stage3_package.py` | MSFS 2024 project, configs and behaviours |
+| `tools/destinations.py` | The list of destinations |
+| `tools/check_package.py` | Checks the project's names, textures and scripts |
 | `tools/verify_models.py` | Reloads and renders the exported models |
 | `tools/test_drivetrain.py` | Simulated road test of the drivetrain |
 | `tools/paths.py` | Folder locations |
@@ -39,6 +42,7 @@ Create a `work` folder (git ignores it) containing:
 
 - `work/omsi`: the extracted bus archive, so that `work/omsi/Vehicles` exists
 - `work/sdk_blender`: a copy of `MSFS 2024 SDK\Tools\Blender`
+- `work/sdk_sample`: a copy of the SDK's `Samples\DevmodeProjects\SimObjects\Aircraft\SimpleAircraft`
 
 Then run:
 
@@ -46,10 +50,14 @@ Then run:
 python tools/stage1_import.py
 python tools/stage2_export.py
 python tools/verify_models.py
+python tools/stage3_package.py
+python tools/check_package.py
 python tools/test_drivetrain.py
 ```
 
-Set `BUS_FRONT`, `BUS_NUMBER` and `BUS_SIDE` before stage 2 to change the destination display.
+Edit `tools/destinations.py`, then run stages 2 and 3 again, to change the destinations.
+
+The finished project is `work/Enviro200MMC_Project`. Open `Enviro200MMC_Project.xml` in MSFS 2024's Developer Mode and build it.
 
 The drivetrain test needs neither the bus nor the SDK.
 

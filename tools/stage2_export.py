@@ -1,9 +1,10 @@
 """Stage 2: converts materials to MSFS 2024 types and exports the interior and exterior models with the SDK plugin.
 
-Destination text: set BUS_FRONT, BUS_NUMBER and BUS_SIDE."""
+The list of selectable destinations is in destinations.py."""
 import sys,bpy,os,json,re,collections
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import paths
+from destinations import DESTINATIONS
 sys.path[:0]=[paths.SDK_BLENDER+'/addons',paths.SDK_BLENDER+'/modules']
 import addon_utils; from PIL import Image,ImageDraw,ImageFont
 bpy.ops.wm.open_mainfile(filepath=paths.STAGE1_BLEND)
@@ -11,7 +12,6 @@ addon_utils.enable('io_scene_gltf2',default_set=True);addon_utils.enable('io_sce
 SRC=paths.STAGE1+'textures/';OUT=paths.STAGE2;TX=OUT+'texture/'
 for d in('texture','model'): os.makedirs(OUT+d,exist_ok=True)
 C=bpy.data.collections;D=bpy.data.objects
-FRONT=os.environ.get('BUS_FRONT','Not in Service');NUM=os.environ.get('BUS_NUMBER','');SIDE=os.environ.get('BUS_SIDE',FRONT)
 # ---- keep / drop
 STATES={'ext_lights_brake_115','ext_lights_indicator_left_rear_115','ext_lights_indicator_right_rear_115','dashboard_display','dashboard_button_15-nocabfan','dashboard_button_16-noaircon'}
 C['Screens and switchable states'].hide_viewport=False
@@ -25,28 +25,59 @@ bpy.context.view_layer.update()
 # ---- interior or exterior
 EXT=re.compile(r'^(body_|chassis|ext_|fuel_|door_[01]_(115|pole|window_ext)|hopper_|ns_mirror_arm|registration|vollmatrix|matrix_led|wheel_|windows_ext|windscreen_ext|wiper_|cab_window_(ext|frame)|ramp)')
 kind={o.name:('mirror' if o.name.startswith('mirror_glass') else 'ext' if EXT.match(o.name) else 'int') for o in D if o.type=='MESH'}
-# ---- displays: collapse five stacked LED layers into one amber layer
+# ---- displays: one amber LED atlas, one switchable node per destination
 FONTS=[os.environ.get('BUS_FONT',''),'/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf','C:/Windows/Fonts/arialbd.ttf']
-f=ImageFont.truetype(next(p for p in FONTS if p and os.path.exists(p)),26)
-W,H=256,64;lo=Image.new('L',(W,H),0)
+FONT=next(p for p in FONTS if p and os.path.exists(p))
+W,H,CW,CH,TW,K=1024,512,256,32,200,4          # logical LEDs; each cell is 200 wide for the name, 56 for the number
+lo=Image.new('L',(W,H),0)
 def put(txt,box):
   if not txt: return
-  s=26
+  s=30
   while 1:
-    g=ImageFont.truetype(f.path,s);a,b,c,d=g.getbbox(txt)
-    if c-a<=box[2]-box[0]-4 and d-b<=box[3]-box[1]-5 or s<8: break
+    g=ImageFont.truetype(FONT,s);a,b,c,d=g.getbbox(txt)
+    if c-a<=box[2]-box[0]-4 and d-b<=box[3]-box[1]-4 or s<8: break
     s-=1
   dr=ImageDraw.Draw(lo);dr.fontmode='1';dr.text(((box[0]+box[2]-(c-a))//2-a,(box[1]+box[3]-(d-b))//2-b),txt,255,font=g)
-put(FRONT,(0,0,230,32));put(NUM,(0,32,50,64));put(SIDE,(60,32,230,64))
-K=8;em=Image.new('RGB',(W*K,H*K),(0,0,0));dr=ImageDraw.Draw(em);px=lo.load()
+def cell(i): return (i//16)*CW,(i%16)*CH
+for i,(name,num) in enumerate(DESTINATIONS):
+  x,y=cell(i);put(name,(x,y,x+TW,y+CH));put(num,(x+TW,y,x+CW,y+CH))
+em=Image.new('RGB',(W*K,H*K),(0,0,0));dr=ImageDraw.Draw(em);px=lo.load()
 for y in range(H):
   for x in range(W):
-    dr.ellipse((x*K+1,y*K+1,x*K+K-2,y*K+K-2),fill=(255,140,20) if px[x,y]>127 else (7,6,5))
-em.save(TX+'bus_destination.png')
+    if px[x,y]>127: dr.ellipse((x*K,y*K,x*K+K-1,y*K+K-1),fill=(255,140,20))
+em.save(TX+'bus_destination_lit.png');Image.new('RGB',(64,64),(5,5,5)).save(TX+'bus_destination.png')
 o=D['vollmatrix_text_115'];me=o.data
 import bmesh
 bm=bmesh.new();bm.from_mesh(me);bmesh.ops.delete(bm,geom=[q for q in bm.faces if q.material_index!=0],context='FACES');bm.to_mesh(me);bm.free()
-dm=bpy.data.materials.new('bus_destination');me.materials.clear();me.materials.append(dm);dm['dest']=1
+dm=bpy.data.materials.new('bus_destination');dm['dest']=1
+base=[(tuple(u.uv)) for u in me.uv_layers[0].data];area=[None]*len(me.polygons)
+for f in me.polygons:
+  c=[base[l] for l in f.loop_indices];u=sum(q[0] for q in c)/len(c);v=sum(q[1] for q in c)/len(c)
+  area[f.index]='front' if v>.5 else 'num' if u<.22 else 'side'
+R0={'front':(0,.9,.504,1),'num':(0,.196,0,.5),'side':(.235,.898,0,.5)}
+for i in range(len(DESTINATIONS)):
+  m2=me.copy();m2.materials.clear();m2.materials.append(dm);x,y=cell(i)
+  for f in m2.polygons:
+    u0,u1,v0,v1=R0[area[f.index]];n=area[f.index]=='num';a0=x+(TW if n else 0);a1=a0+(CW-TW if n else TW)
+    for l in f.loop_indices:
+      u,v=base[l];uu=(u-u0)/(u1-u0);vv=(v-v0)/(v1-v0)
+      m2.uv_layers[0].data[l].uv=((a0+uu*(a1-a0))/W,1-(y+(1-vv)*CH)/H)
+  q=bpy.data.objects.new(f'dest_{i:02d}',m2);o.users_collection[0].objects.link(q);q.matrix_world=o.matrix_world;kind[q.name]='ext'
+del kind[o.name];bpy.data.objects.remove(o,do_unlink=True)
+# ---- mirrors: one node and one material per mirror
+bpy.ops.object.select_all(action='DESELECT')
+for n in('mirror_glass',):
+  D[n].select_set(True);bpy.context.view_layer.objects.active=D[n]
+  bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.mesh.separate(type='MATERIAL');bpy.ops.object.mode_set(mode='OBJECT')
+MIR={'MIRROR_MAT_0':('MIRROR_1_NODE','MIRROR_MAT_1'),'MIRROR_MAT_1':('MIRROR_2_NODE','MIRROR_MAT_2'),'MIRROR_MAT_2':('MIRROR_3_NODE','MIRROR_MAT_3')}
+todo=[(o,o.data.materials[o.data.polygons[0].material_index].name) for o in D if o.type=='MESH' and o.name.startswith('mirror_glass')]
+for o,mn in todo:
+  for m in o.data.materials: 
+    if m: m.name='TMP_'+mn if m.name==mn else m.name
+for o,mn in todo:
+  mt=bpy.data.materials['TMP_'+mn];old=bpy.data.materials.get(MIR[mn][1])
+  if old and old is not mt: old.name='UNUSED_mirror'
+  o.data.materials.clear();o.data.materials.append(mt);kind.pop(o.name,None);o.name,mt.name=MIR[mn];kind[o.name]='mirror'
 # ---- textures: power-of-two, separate alpha merged in
 cache={}
 def pot(n):
@@ -69,7 +100,7 @@ def setp(m,**k):
   for a,v in k.items(): setattr(m,'msfs_'+a,v)
 for m in sorted(used,key=lambda m:m.name):
   if m.get('dest'):
-    i=bpy.data.images.load(TX+'bus_destination.png');setp(m,material_type='msfs_standard',base_color_texture=i,emissive_texture=i,emissive_factor=(1,1,1),emissive_scale=2,roughness_factor=.5,metallic_factor=0);continue
+    i=bpy.data.images.load(TX+'bus_destination.png');setp(m,material_type='msfs_standard',base_color_texture=i,emissive_texture=bpy.data.images.load(TX+'bus_destination_lit.png'),emissive_factor=(1,1,1),emissive_scale=2,roughness_factor=.5,metallic_factor=0);continue
   b=next(n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED');src=lambda s:(b.inputs[s].links[0].from_node.image if b.inputs[s].links and b.inputs[s].links[0].from_node.type=='TEX_IMAGE' else None)
   bc,al,ec=src('Base Color'),src('Alpha'),src('Emission Color');col=tuple(b.inputs['Base Color'].default_value);ro=b.inputs['Roughness'].default_value;mt=b.inputs['Metallic'].default_value
   blend=m.surface_render_method=='BLENDED';glass=bool(re.match('windows|mmc200_115_windows|as_glass',m.name))
@@ -83,13 +114,22 @@ for m in sorted(used,key=lambda m:m.name):
   if m.name.startswith('stickers') : setp(m,draw_order_offset=2)
   if ec: setp(m,emissive_texture=tex(ec),emissive_factor=(1,1,1),emissive_scale=1);stat['emissive']+=1
   stat[m.msfs_alpha_mode]+=1
+# ---- dashboard dials (angles from the OMSI cockpit file: 243 degrees at 129 km/h and at 3000 rpm)
+import math
+for n,an_ in(('dashboard_needle_speed','needle_speed'),('dashboard_needle_revs','needle_revs')):
+  e=D[n].parent;f=e['omsi_factor']
+  for fr in range(0,101,10): e.rotation_euler=(-math.radians(243*f*fr/100),0,0);e.keyframe_insert('rotation_euler',frame=fr)
+  act=e.animation_data.action
+  for fc in act.layers[0].strips[0].channelbags[0].fcurves:
+    for k in fc.keyframe_points:k.interpolation='LINEAR'
+  t=e.animation_data.nla_tracks.new();t.name=an_;t.strips.new(an_,0,act);e.animation_data.action=None;e.rotation_euler=(0,0,0)
 # ---- nodes: clean names, join plain scenery parts
 for o in D:
   if o.animation_data:
     for t in o.animation_data.nla_tracks: t.mute=False
 sw=D['steering_wheel'].parent
 for t in sw.animation_data.nla_tracks: t.name='steering_wheel'
-KEEP=re.compile('light|lamp|indicator|button|display|needle|mirror|vollmatrix|gear_sel|lever|stalk|switch|handbrake|stopping|badge')
+KEEP=re.compile('dest_|MIRROR|ticketer|eric|light|lamp|indicator|button|display|needle|mirror|vollmatrix|gear_sel|lever|stalk|switch|handbrake|stopping|badge')
 for k in('ext','int'):
   L=[o for o in D if o.type=='MESH' and kind[o.name]==k and not o.parent and 'omsi_click' not in o and not KEEP.search(o.name)]
   bpy.ops.object.select_all(action='DESELECT')
@@ -102,6 +142,14 @@ for o in D:
   if o.type=='MESH':
     n=re.sub(r'[^A-Za-z0-9_]','_',o.name)
     if n!=o.name: kd=kind[o.name];o.name=n;kind[o.name]=kd
+# ---- which lamps each node carries, used to write the light behaviours
+info={}
+for o in D:
+  if o.type=='MESH':
+    used_=sorted({f.material_index for f in o.data.polygons});v=[o.data.materials[i].get('omsi_light_var') for i in used_ if o.data.materials[i] and o.data.materials[i].msfs_emissive_texture]
+    if v: info[o.name]=dict(model='ext' if kind[o.name]=='ext' else 'int',vars=v)
+json.dump(info,open(OUT+'lamps.json','w'),indent=1)
+json.dump(sorted({os.path.basename(m.msfs_emissive_texture.filepath.replace('\\','/')) for m in used if m.msfs_emissive_texture}),open(OUT+'emissive.json','w'))
 # ---- export
 from io_scene_gltf2_msfs_2024.io.exp import export_settings
 from io_scene_gltf2_msfs_2024.io.exp.gltf_hooks import Export
@@ -111,11 +159,11 @@ def anc(o):
 def export(fn,sel,ratio=1,mn=0):
   bpy.ops.object.select_all(action='DESELECT');mods=[];n=0
   for o in sel:
-    if ratio<1 and len(o.data.polygons)<mn: continue
+    if ratio<1 and len(o.data.polygons)<mn and not o.name.startswith('dest_'): continue
     o.select_set(True)
     for a in anc(o): a.select_set(True)
     if ratio<1 and len(o.data.polygons)>150: q=o.modifiers.new('lod','DECIMATE');q.ratio=ratio;mods.append((o,q))
-  bpy.ops.export_scene.gltf(filepath=OUT+'model/'+fn+'.gltf',export_format='GLTF_SEPARATE',export_keep_originals=True,use_selection=True,use_visible=False,export_apply=True,export_yup=True,export_animation_mode='NLA_TRACKS',export_force_sampling=True,export_frame_step=5,export_optimize_animation_size=False,export_rest_position_armature=True,export_attributes=False,export_extras=False,export_vertex_color='NONE',export_import_convert_lighting_mode='SPEC')
+  bpy.ops.export_scene.gltf(filepath=OUT+'model/'+fn+'.gltf',export_format='GLTF_SEPARATE',export_keep_originals=True,use_selection=True,use_visible=False,export_apply=True,export_yup=True,export_animation_mode='NLA_TRACKS',export_force_sampling=True,export_frame_step=2,export_optimize_animation_size=False,export_rest_position_armature=True,export_attributes=False,export_extras=False,export_vertex_color='NONE',export_import_convert_lighting_mode='SPEC')
   for o,q in mods:o.modifiers.remove(q)
 bpy.ops.wm.save_as_mainfile(filepath=OUT+'Enviro200MMC_stage2.blend',compress=True)
 E_=[o for o in D if o.type=='MESH' and kind[o.name]=='ext'];I_=[o for o in D if o.type=='MESH' and kind[o.name]!='ext']

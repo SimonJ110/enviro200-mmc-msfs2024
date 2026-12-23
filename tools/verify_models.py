@@ -28,5 +28,11 @@ for o in bpy.data.objects:
     for t in o.animation_data.nla_tracks:t.mute=not t.name.startswith('door')
     o.animation_data.action=None
 S.frame_set(0)
+for o in bpy.data.objects:
+  if o.animation_data and any(t.name.startswith('steering') for t in o.animation_data.nla_tracks): o.rotation_mode='QUATERNION';o.rotation_quaternion=(1,0,0,0)
+def dest(i):
+  for o in bpy.data.objects:
+    if o.name.startswith('dest_'): o.hide_render=o.name!=f'dest_{i:02d}'
+dest(0)
 shot('v_front',(5,-10,2.2),(0,-2.6,1.5));shot('v_cab',(-.7,-3.75,1.95),(-.62,-5.2,1.62),18);shot('v_rear',(-5,10.5,2.4),(0,4,1.4))
-S.frame_set(100);shot('v_open',(4.6,-7.2,1.9),(.9,-3.8,1.4))
+S.frame_set(100);dest(2);shot('v_open',(4.6,-7.2,1.9),(.9,-3.8,1.4))

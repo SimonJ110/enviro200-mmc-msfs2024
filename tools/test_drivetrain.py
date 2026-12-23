@@ -29,8 +29,8 @@ def run(T,S):
       st.append({'+':lambda:a+b,'-':lambda:a-b,'*':lambda:a*b,'/':lambda:a/b,'max':lambda:max(a,b),'min':lambda:min(a,b),'>':lambda:float(a>b),'<':lambda:float(a<b),'==':lambda:float(a==b),'and':lambda:float(bool(a and b)),'or':lambda:float(bool(a or b))}[t]())
     i+=1
   assert not st,st
-def sim(ped,sel,T=90,v0=0,park=0,hz=20,grade=0):
-  S={'E:SIMULATION TIME':0.,'A:VELOCITY BODY Z':v0,'A:GENERAL ENG THROTTLE LEVER POSITION:1':ped*100,'A:GENERAL ENG COMBUSTION:1':1.,'A:BRAKE PARKING POSITION':park,'A:SIM ON GROUND':1.}
+def sim(ped,sel,T=90,v0=0,park=0,hz=20,grade=0,door=0):
+  S={'E:SIMULATION TIME':0.,'A:VELOCITY BODY Z':v0,'A:GENERAL ENG THROTTLE LEVER POSITION:1':ped*100,'A:GENERAL ENG COMBUSTION:1':1.,'A:BRAKE PARKING POSITION':park,'A:SIM ON GROUND':1.,'L:BUS_DoorPos':float(door)}
   run(tk(codes[0]),S);S['L:BUS_Selector']=float(sel);M=tk(codes[1]);log=[];g=S['L:BUS_Gear'];n=0;marks={};mx=0;t=0
   while t<T:
     t+=1/hz;S['E:SIMULATION TIME']=t;v=S['A:VELOCITY BODY Z']
@@ -41,6 +41,6 @@ def sim(ped,sel,T=90,v0=0,park=0,hz=20,grade=0):
     if S['L:BUS_Gear']!=g: n+=1;log.append(f"{int(g)}>{int(S['L:BUS_Gear'])} @{t:.1f}s {v:.0f}km/h");g=S['L:BUS_Gear']
     for k in(30,50,70):
       if abs(v)>=k and k not in marks: marks[k]=round(t,1)
-  print(f'pedal {ped} sel {sel} grade {grade} hz {hz}: end {v:.1f} km/h, times {marks}, max rpm {mx:.0f}, shifts {n}',log[:8])
+  print(f'pedal {ped} door {door} park {park} sel {sel} grade {grade} hz {hz}: end {v:.1f} km/h, times {marks}, max rpm {mx:.0f}, shifts {n}',log[:8])
 for p in(1,.7,.4,.2):sim(p,1)
-sim(1,1,hz=10);sim(1,1,grade=.08);sim(1,2,20);sim(1,0,10);sim(1,1,10,park=1);sim(0,1,60,v0=22)
+sim(1,1,hz=10);sim(1,1,grade=.08);sim(1,2,20);sim(1,0,10);sim(1,1,10,park=1);sim(0,1,60,v0=22);sim(1,1,10,door=100)

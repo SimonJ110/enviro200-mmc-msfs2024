@@ -1,0 +1,79 @@
+"""Checks the generated MSFS project: XML, node and animation names, textures, and that every script runs."""
+import os,sys,re,json,itertools,xml.etree.ElementTree as ET
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import paths
+R=os.path.join(paths.WORK,'Enviro200MMC_Project');bad=[];n=0
+for d,_,fs in os.walk(R):
+  for f in fs:
+    if f.endswith('.xml'):
+      try: ET.parse(os.path.join(d,f));n+=1
+      except Exception as e: bad.append((f,str(e)))
+C=next(os.path.join(d,'common') for d,s,_ in os.walk(R) if 'common' in s)
+def tok(s): return re.findall(r'\([^)]*\)|(?:if|els)\{|\}|[^\s]+',s)
+class Err(Exception): pass
+def run(T,S,st=None):
+  st=[] if st is None else st
+  def end(i):
+    d=1
+    while d: i+=1;d+=(T[i].endswith('{'))-(T[i]=='}')
+    return i
+  i=0
+  while i<len(T):
+    t=T[i]
+    if t[0]=='(':
+      v,*u=t[1:-1].split(',');v=v.strip()
+      if not u and v[0]!='>' : raise Err('no unit '+t)
+      if v[0]=='>': S[v[1:]]=float(st.pop())
+      else: st.append(S.get(v,0.))
+    elif t=='if{':
+      e=end(i)
+      if st.pop():
+        run(T[i+1:e],S,st)
+        if e+1<len(T) and T[e+1]=='els{': e=end(e+1)
+        i=e
+      else:
+        i=e
+        if e+1<len(T) and T[e+1]=='els{':
+          e2=end(e+1);run(T[e+2:e2],S,st);i=e2
+    elif t=='abs': st.append(abs(st.pop()))
+    elif t=='!': st.append(float(not st.pop()))
+    elif re.fullmatch(r'-?[\d.]+',t): st.append(float(t))
+    else:
+      b=st.pop();a=st.pop();O={'+':lambda:a+b,'-':lambda:a-b,'*':lambda:a*b,'/':lambda:a/b,'%':lambda:a%b,'max':lambda:max(a,b),'min':lambda:min(a,b),'>':lambda:float(a>b),'<':lambda:float(a<b),'==':lambda:float(a==b),'and':lambda:float(bool(a and b)),'or':lambda:float(bool(a or b))}
+      if t not in O: raise Err('unknown op '+t)
+      st.append(O[t]())
+    i+=1
+  return st
+scripts=0
+for x in('BUS_E200MMC.xml','BUS_E200MMC_INT.xml'):
+  r=ET.parse(C+'/model/'+x).getroot();g=json.load(open(C+'/model/'+r.find('LODS/LOD').get('ModelFile')))
+  N={q.get('name') for q in g['nodes']};A={a['name'] for a in g['animations']};used=set()
+  for l in r.iter('LOD'):
+    if not os.path.exists(C+'/model/'+l.get('ModelFile')): bad.append(('missing',l.get('ModelFile')))
+  for c in r.iter('Component'):
+    if c.get('Node') and c.get('Node') not in N: bad.append((x,'node',c.get('Node')))
+  for a in r.iter('ANIM_NAME'):
+    used.add(a.text)
+    if a.text not in A: bad.append((x,'anim',a.text))
+  if A-used: bad.append((x,'undriven animation',A-used))
+  lit={q['name'] for q in g['nodes'] if 'mesh' in q for p in g['meshes'][q['mesh']]['primitives'] if any(g['materials'][p['material']].get('emissiveFactor',[0]))}
+  driven={c.get('Node') for c in r.iter('Component') for u in c.iter('EMISSIVE_CODE')}
+  if lit-driven: bad.append((x,'lamp always on',lit-driven))
+  for tag,want in(('UPDATE_CODE',0),('LEFT_SINGLE_CODE',0),('ANIM_CODE',1),('EMISSIVE_CODE',1),('VISIBILITY_CODE',1)):
+    for c in r.iter(tag):
+      for v in itertools.product((0,1),(0,1,2),(0.,7.)):
+        S={k:float(v[0]) for k in('A:ELECTRICAL MASTER BATTERY','A:LIGHT NAV','A:LIGHT TAXI','A:GENERAL ENG COMBUSTION:1','L:BUS_Hazard')};S.update({'L:BUS_Selector':float(v[1]),'A:VELOCITY BODY Z':v[2],'E:SIMULATION TIME':1.})
+        try:
+          k=len(run(tok(c.text),S))
+          if k!=want: raise Err(f'leaves {k} values')
+        except Exception as e: bad.append((x,tag,repr(e),c.text.strip()[:80]));break
+      scripts+=1
+  U={os.path.basename(i['uri']) for i in g['images']}
+  for t in U:
+    if not(os.path.exists(f'{C}/texture/{t}') and os.path.exists(f'{C}/texture/{t}.xml')): bad.append(('texture',t))
+  mats={m['name'] for m in g['materials']}
+  if 'INT' in x:
+    for a,b in re.findall(r'texture=(\S+)\nmirror=(\S+)',open(C+'/panel/panel.cfg').read()):
+      if a not in mats or b not in N: bad.append(('mirror',a,b))
+print('xml files',n,'scripts run',scripts,'problems',len(bad));[print(' ',b) for b in bad[:30]]
+sys.exit(bool(bad))

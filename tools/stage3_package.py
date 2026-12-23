@@ -1,0 +1,224 @@
+"""Stage 3: builds the MSFS 2024 project folder, ready to open in Developer Mode.
+
+Needs WORK/sdk_sample, a copy of the SDK's SimpleAircraft sample (config files only is enough).
+The sample supplies the generic settings; everything specific to the bus is written here.
+"""
+import os,sys,re,json,shutil,uuid
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import paths
+from destinations import DESTINATIONS
+from PIL import Image
+SAMPLE=os.path.join(paths.WORK,'sdk_sample');SC=os.path.join(SAMPLE,'PackageSources/SimObjects/Airplanes/MyCompany_Simple_Aircraft/common')
+OUT=os.path.join(paths.WORK,'Enviro200MMC_Project');PKG='private-aircraft-enviro200mmc';OBJ='Private_Enviro200MMC'
+shutil.rmtree(OUT,ignore_errors=True)
+A=f'{OUT}/PackageSources/SimObjects/Airplanes/{OBJ}';C=A+'/common';P=A+'/presets/private/Enviro200MMC_115'
+def w(p,s):
+  os.makedirs(os.path.dirname(p),exist_ok=True);open(p,'w',encoding='utf-8',newline='\r\n').write(s)
+def rd(n): return open(f'{SC}/config/{n}.cfg',encoding='cp1252',newline=None).read()
+FT=1/.3048
+# ------------------------------------------------------------ project files
+w(f'{OUT}/Enviro200MMC_Project.xml',f'''<?xml version="1.0" encoding="utf-8"?>
+<Project Version="2" Name="Enviro200MMC_Project" FolderName="Packages" MetadataFolderName="PackagesMetadata">
+	<OutputDirectory>.</OutputDirectory>
+	<TemporaryOutputDirectory>_PackageInt</TemporaryOutputDirectory>
+	<Packages>
+		<Package>PackageDefinitions\\{PKG}.xml</Package>
+	</Packages>
+</Project>
+''')
+w(f'{OUT}/PackageDefinitions/{PKG}.xml',f'''<?xml version="1.0" encoding="utf-8"?>
+<AssetPackage Version="0.1.0">
+	<ItemSettings>
+		<ContentType>AIRCRAFT</ContentType>
+		<Title>Enviro200 MMC (private)</Title>
+		<Manufacturer>Alexander Dennis</Manufacturer>
+		<Creator>Private conversion, model by V3D</Creator>
+	</ItemSettings>
+	<Flags>
+		<VisibleInStore>false</VisibleInStore>
+		<CanBeReferenced>true</CanBeReferenced>
+	</Flags>
+	<PackageOrderHint>CUSTOM_SIMOBJECTS</PackageOrderHint>
+	<AssetGroups>
+		<AssetGroup Name="ContentInfo">
+			<Type>Copy</Type>
+			<Flags><FSXCompatibility>false</FSXCompatibility></Flags>
+			<AssetDir>PackageDefinitions\\{PKG}\\ContentInfo</AssetDir>
+			<OutputDir>ContentInfo\\{PKG}\\</OutputDir>
+		</AssetGroup>
+		<AssetGroup Name="{OBJ}">
+			<Type>ModularSimObject</Type>
+			<Flags><FSXCompatibility>false</FSXCompatibility></Flags>
+			<AssetDir>PackageSources\\SimObjects\\Airplanes\\{OBJ}\\</AssetDir>
+			<OutputDir>SimObjects\\Airplanes\\{OBJ}\\</OutputDir>
+		</AssetGroup>
+	</AssetGroups>
+</AssetPackage>
+''')
+# ------------------------------------------------------------ cfg editing: every key set must exist, or be listed as new
+def edit(s,changes,new=()):
+  for k,v in changes.items():
+    s,n=re.subn(rf'(?m)^{re.escape(k)}[ \t]*=.*$',lambda m:f'{k} = {v}',s)
+    if n==0: raise KeyError(k)
+  for sec,lines in new:
+    assert f'[{sec}]' in s,sec
+    s=s.replace(f'[{sec}]\n',f'[{sec}]\n'+'\n'.join(lines)+'\n',1)
+  return s
+s=edit(rd('aircraft'),{'atc_type':'"Alexander Dennis"','atc_model':'"Enviro200"','icao_type_designator':'"E200"','icao_manufacturer':'"ALEXANDER DENNIS"','icao_model':'"Enviro200 MMC"','title':'"Enviro200 MMC Common"','description':'"Alexander Dennis Enviro200 MMC 11.5m. Private conversion of V3D\'s OMSI 2 bus."','ui_manufacturer':'"Alexander Dennis"','ui_type':'"Enviro200 MMC"','ui_variation':'"11.5m White"','ui_createdby':'"Private"','atc_id':'"BUS200"','isAirTraffic':'0'})
+s=re.sub(r'(?ms)^\[EFFECTS\].*?(?=^\[)','',s);w(C+'/config/aircraft.cfg',s)
+w(P+'/config/aircraft.cfg','[MODULAR_MERGE]\nauto = true\n\n[FLTSIM.0]\ntitle = "Enviro200 MMC 11.5m" ; Variation name\n')
+for n in('ai','gameplay','cockpit'): w(f'{C}/config/{n}.cfg',rd(n))
+# engine: only used as an on/off engine. All movement comes from BUS_Drivetrain, so the propeller gives no thrust.
+w(C+'/config/engines.cfg',edit(rd('engines'),{'Engine.0':f'{-4.6*FT:.2f}, 0, {.9*FT:.2f}','thrust_scalar':'0.0001','fuel_air_auto_mixture':'1','propeller_diameter':'3'}))
+# flight model
+s=rd('flight_model');lb=2.20462;slug=.737562
+m=8301;L_,W_,H_=11.57,2.5,2.86
+zero=[k for k in re.findall(r'(?m)^([a-z_0-9]+)[ \t]*=',s[s.index('[AERODYNAMICS]'):s.index('[FLIGHT_TUNING]')]) if not k.endswith('_table') and not k.endswith('_tab')]
+ch={k:'0' for k in zero};ch['drag_coef_zero_lift']='1.0'
+ch.update({'max_gross_weight':f'{12960*lb:.0f}','empty_weight':f'{m*lb:.0f}','reference_datum_position':'0, 0, 0',
+ 'empty_weight_CG_position':f'{(-3.705169+.4*6.467935)*FT:.2f}, 0, {.969375*FT:.2f}',
+ 'empty_weight_pitch_MOI':f'{m*(L_**2+H_**2)/12*slug:.0f}','empty_weight_roll_MOI':f'{m*(W_**2+H_**2)/12*slug:.0f}','empty_weight_yaw_MOI':f'{m*(L_**2+W_**2)/12*slug:.0f}',
+ 'max_number_of_stations':'2','static_pitch':'0','static_cg_height':f'{.969375*FT:.2f}','gear_system_type':'4',
+ 'LeftMain':'-3, -2, 1.5, 29, 0','RightMain':'-3, 2, 1.5, 29, 0',
+ 'wing_area':'10','wing_span':'8','wing_root_chord':'1.25','wing_camber':'0','wing_dihedral':'0','wing_incidence':'0','wing_sweep':'0','wing_pos_apex_lon':'-3.6','wing_pos_apex_vert':'3.2',
+ 'htail_area':'1','htail_span':'2','htail_pos_lon':'-18','htail_pos_vert':'3.2','vtail_area':'1','vtail_span':'1','vtail_sweep':'0','vtail_pos_lon':'-18','vtail_pos_vert':'3.2',
+ 'fuselage_length':'38','fuselage_diameter':'8','fuselage_center_pos':'-1.6, 0, 5','elevator_area':'0.1','aileron_area':'0.1','rudder_area':'0.1',
+ 'spoiler_limit':'1','spoiler_extension_time':'0.5','spoiler_handle_available':'1',
+ 'p_factor_on_yaw':'0','torque_on_roll':'0','gyro_precession_on_yaw':'0','engine_wash_on_roll':'0',
+ 'lift_coef_aoa_table':'-3.142:0, 0:0, 3.142:0','pitch_moment_aoa_table':'-3.142:0, 0:0, 3.142:0',
+ 'full_flaps_stall_speed':'1','flaps_up_stall_speed':'1','cruise_speed':'45','max_indicated_speed':'200','max_flaps_extended':'200','normal_operating_speed':'60','airspeed_indicator_max':'80','takeoff_speed':'-1',
+ 'lift_scalar':'0','drag_scalar':'0','pitch_scalar':'0','extending-time':'0.1','damaging-speed':'1000','blowout-speed':'1000','max_on_ground_position':'2'})
+s=re.sub(r'(?m)^(station_load|point)\.\d+[ \t]*=.*\n','',s);s=re.sub(r'(?m)^flaps-position\.\d+[ \t]*=.*\n?','',s)
+s=edit(s,ch)
+# contact points: class,lon,lat,vert, damage(0=never), brake, radius, steer, static comp, max/static, damping, ext, retr, sound, limits
+r=.419*FT;sc=.25;fz,rz=2.762766*FT,-3.705169*FT;fx,rx=1.084*FT,.941*FT
+pts=[('Wheel_FL',f'1, {fz:.3f}, {-fx:.3f}, {-sc}, 0, 1, {r:.3f}, 40, {sc}, 2.5, 0.9, 0, 0, 2, 0, 0'),('Wheel_FR',f'1, {fz:.3f}, {fx:.3f}, {-sc}, 0, 2, {r:.3f}, 40, {sc}, 2.5, 0.9, 0, 0, 3, 0, 0'),
+     ('Wheel_RL',f'1, {rz:.3f}, {-rx:.3f}, {-sc}, 0, 1, {r:.3f}, 0, {sc}, 2.5, 0.9, 0, 0, 2, 0, 0'),('Wheel_RR',f'1, {rz:.3f}, {rx:.3f}, {-sc}, 0, 2, {r:.3f}, 0, {sc}, 2.5, 0.9, 0, 0, 3, 0, 0')]
+for h,nm in((1.0,'Low'),(9.6,'Roof')):
+  for z in(17,-20.4):
+    for x in(-4,4): pts.append((f'Body_{nm}_{"F" if z>0 else "R"}{"L" if x<0 else "R"}',f'2, {z}, {x}, {h}, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0'))
+s=edit(s,{},[('CONTACT_POINTS',['allow_stopped_steering = 1','max_speed_full_steering = 12 ; ft/s','max_speed_decreasing_steering = 70 ; ft/s','min_available_steering_angle_pct = 0.15']+[f'point.{i} = Name:{n}#Properties:{q}' for i,(n,q) in enumerate(pts)])])
+s=s.rstrip()+'\nflaps-position.0 = 0, -1 ; selector N\nflaps-position.1 = 1, -1 ; selector D\nflaps-position.2 = 2, -1 ; selector R\n'
+s=re.sub(r'(?m)^max_number_of_stations.*$',lambda q:q.group(0)+f'\nstation_load.0 = 170, {3.96*FT:.1f}, {.7*FT:.1f}, 4.5, Driver\nstation_load.1 = 0, -4, 0, 4, Passengers',s)
+w(C+'/config/flight_model.cfg',s)
+# systems: sample electrics, bus headlights
+s=rd('systems');s=re.sub(r'(?m)^lightdef\.\d+[ \t]*=.*\n','',s);z=5.18*FT
+defs=[(5,1,-.95,.80,4),(5,1,.95,.80,4),(6,2,-.95,.80,9),(6,2,.95,.80,9)]
+s=edit(s,{'autopilot_available':'0','type':'0'},[('LIGHTS',[f'lightdef.{i} = Type:{t}#Index:{ix}#LocalPosition:{z:.2f},{x*FT:.2f},{y*FT:.2f}#LocalRotation:{rot},0,0#EffectFile:LIGHT_ASOBO_Landing#PotentiometerIndex:1' for i,(t,ix,x,y,rot) in enumerate(defs)])])
+w(C+'/config/systems.cfg',s)
+# cameras: driver's eye from the OMSI bus; outside views moved clear of the body
+s=rd('cameras');s=edit(s,{'eyepoint':f'{(3.90-.05)*FT:.2f}, {(.699-.05)*FT:.2f}, {(1.90-.22)*FT:.2f}'})
+MOVE={'CoPilot':'-0.95, 0.22, 0.05','FixedOnPlane_Tail':'0, 3.6, -9','FixedOnPlane_Left_Wing':'-2.6, 1.8, 1','FixedOnPlane_Right_Wing':'2.6, 1.8, 1','FixedOnPlane_Belly':'-2.2, 0.6, 5','FixedOnPlane_Flaps':'-2.4, 2.4, -6','FixedOnPlane_Ailerons':'2.4, 2.4, -6','FixedOnPlane_Elevator':'0, 3.4, 5','FixedOnPlane_Rudder':'2.2, 1.2, -7','FixedOnPlane_LandingGear':'-2.2, 0.7, 4.2','FixedOnPlane_Propeller':'0, 1.6, 7.5'}
+for t,xyz in MOVE.items():
+  i=s.index(f'Title = "{t}"');j=s.index('InitialXyz',i);k=s.index('\n',j);s=s[:j]+f'InitialXyz = {xyz}'+s[k:]
+w(C+'/config/cameras.cfg',s)
+for f in os.listdir(SC+'/flt'): w(f'{C}/flt/{f.lower()}',open(f'{SC}/flt/{f}',encoding='cp1252',newline=None).read())
+w(C+'/panel/panel.cfg','// Mirrors\n'+''.join(f'\n[VCockpit{i:02d}]\nsize_mm=512,512\npixel_size=512,512\ntexture=MIRROR_MAT_{i}\nmirror=MIRROR_{i}_NODE\n' for i in(1,2,3)))
+w(C+'/model/model.cfg','[model.options]\nwithExterior_showInterior=true\nwithExterior_showInterior_hideFirstLod=false\nwithInterior_forceFirstLod=true\nwithInterior_showExterior=true\n\n[models]\nnormal=BUS_E200MMC.xml\ninterior=BUS_E200MMC_INT.xml\n')
+# ------------------------------------------------------------ models and textures
+M=paths.STAGE2+'model/';used=set()
+for f in sorted(os.listdir(M)):
+  if f.endswith(('.gltf','.bin')): shutil.copy(M+f,C+'/model/'+f)
+  if f.endswith('.gltf'): used|={os.path.basename(i['uri']) for i in json.load(open(M+f))['images']}
+emis=set(json.load(open(paths.STAGE2+'emissive.json')));os.makedirs(C+'/texture',exist_ok=True)
+for t in sorted(used):
+  shutil.copy(paths.STAGE2+'texture/'+t,C+'/texture/'+t)
+  w(f'{C}/texture/{t}.xml',f'<BitmapConfiguration><BitmapSlot>MTL_BITMAP_{"EMISSIVE" if t in emis else "DECAL0"}</BitmapSlot></BitmapConfiguration>')
+w(C+'/texture/texture.cfg','[fltsim]\n')
+# ------------------------------------------------------------ behaviours
+esc=lambda c:c.replace('&','&amp;').replace('<','&lt;').replace('>','&gt;')
+BAT='(A:ELECTRICAL MASTER BATTERY, bool)';NAV='(A:LIGHT NAV, bool)';BLINK='(E:SIMULATION TIME, second) 0.75 % 0.375 <'
+SIG=lambda s:f'(L:BUS_Hazard, bool) (L:BUS_Signal, number) {s} == or {BLINK} and {BAT} and'
+IGN='(A:GENERAL ENG COMBUSTION:1, bool)'
+LAMP={'lights_stand':f'{NAV} {BAT} and','lights_rueck':f'{NAV} {BAT} and','lights_abbl':f'(A:LIGHT TAXI, bool) {BAT} and','lights_fern':f'(A:LIGHT LANDING, bool) {BAT} and',
+ 'lights_blinker_l':SIG(1),'lights_blinker_r':SIG(2),'lights_warnblinkgeber':f'(L:BUS_Hazard, bool) {BLINK} and {BAT} and',
+ 'lights_brems':f'(A:BRAKE LEFT POSITION, position) (A:BRAKE RIGHT POSITION, position) max 0.05 > {BAT} and','lights_rueckfahr':f'(L:BUS_Selector, number) 2 == {BAT} and',
+ 'DRL_l_full':f'{IGN} {BAT} and','DRL_r_full':f'{IGN} {BAT} and','lights_beleuchtung_unterdeck':f'(A:LIGHT CABIN, bool) {BAT} and','lights_beleuchtung_oberdeck':f'(A:LIGHT CABIN, bool) {BAT} and',
+ 'did_saloon-lights-1':f'(A:LIGHT CABIN, bool) {BAT} and','did_saloon-lights-2':f'(A:LIGHT CABIN, bool) {BAT} and','elec_busbar_main_sw':BAT,'did_engine-on':f'{IGN} {BAT} and',
+ 'cockpit_light_feststellbremse':f'(A:BRAKE PARKING POSITION, bool) {BAT} and','cockpit_light_batterie':f'{IGN} ! {BAT} and',
+ 'cockpit_tuertaster1':f'(L:BUS_DoorPos, number) 50 > {BAT} and','cockpit_tuertaster2':f'(L:BUS_DoorPos, number) 50 > {BAT} and','':f'{BAT} 0.6 *'}
+SPECIAL={'gear_selector_d':f'(L:BUS_Selector, number) 1 == 0.9 * 0.1 + {BAT} *','gear_selector_n':f'(L:BUS_Selector, number) 0 == 0.9 * 0.1 + {BAT} *','gear_selector_r':f'(L:BUS_Selector, number) 2 == 0.9 * 0.1 + {BAT} *',
+ 'dashboard_door_open_display':f'(L:BUS_DoorPos, number) 2 > {BAT} and'}
+n=len(DESTINATIONS)
+CLICK={'gear_selector_d':('1 (>L:BUS_Selector, number)','Gearbox: Drive'),'gear_selector_n':('0 (>L:BUS_Selector, number)','Gearbox: Neutral'),'gear_selector_r':('2 (>L:BUS_Selector, number)','Gearbox: Reverse'),
+ 'dashboard_button_24a':('(L:BUS_DoorTarget, bool) ! (>L:BUS_DoorTarget, bool)','Doors: open or close'),'dashboard_button_24b':('(L:BUS_DoorTarget, bool) ! (>L:BUS_DoorTarget, bool)','Doors: open or close'),
+ 'dashboard_button_1':('1 (>K:TOGGLE_MASTER_BATTERY)','Master switch'),'dashboard_button_2b':('1 (>K:ENGINE_AUTO_START)','Engine start'),'dashboard_button_2a':('1 (>K:ENGINE_AUTO_SHUTDOWN)','Engine stop'),
+ 'dashboard_button_7':('1 (>K:TOGGLE_CABIN_LIGHTS)','Saloon lights'),'dashboard_button_8':('1 (>K:TOGGLE_CABIN_LIGHTS)','Saloon lights'),
+ 'dashboard_button_12':('(L:BUS_Hazard, bool) ! (>L:BUS_Hazard, bool)','Hazard lights'),
+ 'dashboard_switch_lights':('(A:LIGHT NAV, bool) ! if{ 1 (>K:TOGGLE_NAV_LIGHTS) } els{ (A:LIGHT TAXI, bool) ! if{ 1 (>K:TOGGLE_TAXI_LIGHTS) } els{ 1 (>K:TOGGLE_NAV_LIGHTS) 1 (>K:TOGGLE_TAXI_LIGHTS) } }','Lights: off, side, dipped'),
+ 'indicator_stalk':('(L:BUS_Signal, number) 1 + 3 % (>L:BUS_Signal, number)','Indicators: off, left, right'),
+ 'handbrake':('1 (>K:PARKING_BRAKES)','Parking brake'),
+ 'eric_controller':(f'(L:BUS_Destination, number) 1 + {n} % (>L:BUS_Destination, number)','Destination: next'),
+ 'ticketer_unit':(f'(L:BUS_Destination, number) {n-1} + {n} % (>L:BUS_Destination, number)','Destination: previous')}
+def comp(node,body): return f'\t\t<Component ID="{node}" Node="{node}">\n{body}\t\t</Component>\n'
+def tpl(name,**k): return f'\t\t\t<UseTemplate Name="{name}">\n'+''.join(f'\t\t\t\t<{a}>{esc(str(v))}</{a}>\n' for a,v in k.items())+'\t\t\t</UseTemplate>\n'
+def anim(name,code,wrap=False): return f'\t\t<Component ID="ANIM_{name}">\n'+tpl('ASOBO_GT_Anim_Code',ANIM_NAME=name,ANIM_CODE=code,**({'ANIM_WRAP':'TRUE'} if wrap else {}))+'\t\t</Component>\n'
+lamps=json.load(open(paths.STAGE2+'lamps.json'))
+def nodes(f): return {q.get('name') for q in json.load(open(M+f))['nodes'] if 'mesh' in q}
+def parts(model,have):
+  o=''
+  for nd in sorted(have):
+    b=''
+    if nd.startswith('dest_'):
+      b+=tpl('ASOBO_GT_Visibility_Code',VISIBILITY_CODE=f'(L:BUS_Destination, number) {int(nd[5:])} ==')+tpl('ASOBO_GT_Material_Emissive_Code',EMISSIVE_CODE=BAT)
+    elif nd in lamps:
+      v=[x for x in lamps[nd]['vars'] if x is not None];b+=tpl('ASOBO_GT_Material_Emissive_Code',EMISSIVE_CODE=SPECIAL.get(nd) or (LAMP.get(v[0],'0') if v else '0'))
+    if nd in('ext_lights_brake_115','ext_lights_indicator_left_rear_115','ext_lights_indicator_right_rear_115'): b+=tpl('ASOBO_GT_Visibility_Code',VISIBILITY_CODE=LAMP[lamps[nd]['vars'][0]])
+    if model=='int' and nd in CLICK: b+=tpl('ASOBO_GT_Interaction_LeftSingle_Code',NODE_ID=nd,LEFT_SINGLE_CODE=CLICK[nd][0],TOOLTIPID=CLICK[nd][1])
+    if b: o+=comp(nd,b)
+  return o
+CONTROLS='''\t\t<Component ID="BUS_Controls">
+			<UseTemplate Name="ASOBO_GT_Update">
+				<UPDATE_ONCE>True</UPDATE_ONCE>
+				<UPDATE_CODE>
+					0 (&gt;L:BUS_DoorTarget, bool) 0 (&gt;L:BUS_DoorPos, number) 0 (&gt;L:BUS_Hazard, bool) 0 (&gt;L:BUS_Signal, number) 0 (&gt;L:BUS_Destination, number)
+					(A:FLAPS HANDLE INDEX, number) (&gt;L:BUS_LastFlaps, number)
+					(A:SPOILERS HANDLE POSITION, percent) 50 &gt; (&gt;L:BUS_LastSpoiler, bool)
+				</UPDATE_CODE>
+			</UseTemplate>
+			<UseTemplate Name="ASOBO_GT_Update">
+				<FREQUENCY>30</FREQUENCY>
+				<UPDATE_CODE>
+					(A:FLAPS HANDLE INDEX, number) (L:BUS_LastFlaps, number) == ! if{
+						(A:FLAPS HANDLE INDEX, number) (&gt;L:BUS_LastFlaps, number)
+						(L:BUS_LastFlaps, number) (&gt;L:BUS_Selector, number)
+					}
+					(A:SPOILERS HANDLE POSITION, percent) 50 &gt; (L:BUS_LastSpoiler, bool) == ! if{
+						(A:SPOILERS HANDLE POSITION, percent) 50 &gt; (&gt;L:BUS_LastSpoiler, bool)
+						(L:BUS_LastSpoiler, bool) (&gt;L:BUS_DoorTarget, bool)
+					}
+					(L:BUS_DoorTarget, bool) (A:VELOCITY BODY Z, meters per second) abs 1 &lt; and if{
+						(L:BUS_DoorPos, number) 1.7 + 100 min (&gt;L:BUS_DoorPos, number)
+					}
+					(L:BUS_DoorTarget, bool) ! if{ (L:BUS_DoorPos, number) 1.7 - 0 max (&gt;L:BUS_DoorPos, number) }
+				</UPDATE_CODE>
+			</UseTemplate>
+		</Component>
+'''
+STEER='(A:RUDDER POSITION, position) 50 * 50 +';DOOR='(L:BUS_DoorPos, number)'
+drv=open(paths.DRIVETRAIN,encoding='utf-8').read()
+def model(guid,lods,body): return f'''<?xml version="1.0" encoding="utf-8"?>
+<ModelInfo guid="{{{guid}}}" version="1.1">
+	<LODS>
+'''+''.join(f'\t\t<LOD minSize="{m_}" ModelFile="{f}"/>\n' for f,m_ in lods)+f'''	</LODS>
+	<ModelBehaviors>
+		<Include ModelBehaviorFile="Asobo\\Generic.xml"/>
+{body}	</ModelBehaviors>
+</ModelInfo>
+'''
+G=lambda n_:str(uuid.uuid5(uuid.NAMESPACE_URL,'enviro200mmc-'+n_))
+wheel=lambda side:f'(A:{side} WHEEL ROTATION ANGLE, radians) 15.9155 * 100 %'
+ext=CONTROLS+drv+anim('door_front',DOOR)+anim('door_rear',DOOR)+anim('steering_left',STEER)+anim('steering_right',STEER)+''.join(anim('wheel_'+a,wheel(b),True) for a,b in(('front_left','LEFT'),('rear_left','LEFT'),('front_right','RIGHT'),('rear_right','RIGHT')))+anim('wheelchair_ramp','0')+anim('wiper_left','0')+anim('wiper_right','0')+parts('ext',nodes('BUS_E200MMC_LOD0.gltf'))
+tacho='(L:BUS_v, number) abs 3.6 * 129 / 100 * 100 min';rev='(L:BUS_RPM, number) 3000 / 100 * 100 min'
+inn=anim('door_front',DOOR)+anim('door_rear',DOOR)+anim('steering_wheel',STEER)+anim('needle_speed',tacho)+anim('needle_revs',rev)+parts('int',nodes('BUS_E200MMC_INT_LOD0.gltf'))
+w(C+'/model/BUS_E200MMC.xml',model(G('ext'),[('BUS_E200MMC_LOD0.gltf',25),('BUS_E200MMC_LOD1.gltf',8),('BUS_E200MMC_LOD2.gltf',0.5)],ext))
+w(C+'/model/BUS_E200MMC_INT.xml',model(G('int'),[('BUS_E200MMC_INT_LOD0.gltf',20),('BUS_E200MMC_INT_LOD1.gltf',4)],inn))
+# ------------------------------------------------------------ thumbnails
+src=paths.PREVIEW+'v_front.png'
+im=Image.open(src).convert('RGB') if os.path.exists(src) else Image.new('RGB',(1100,680),(70,80,95))
+def fit(size,mode='RGB'):
+  W2,H2=size;k=max(W2/im.width,H2/im.height);q=im.resize((round(im.width*k),round(im.height*k)));x=(q.width-W2)//2;y=(q.height-H2)//2;return q.crop((x,y,x+W2,y+H2)).convert(mode)
+os.makedirs(P+'/thumbnail',exist_ok=True)
+fit((720,344)).save(P+'/thumbnail/thumbnail.png');fit((830,260),'RGBA').save(P+'/thumbnail/thumbnail_button.png');fit((930,340),'RGBA').save(P+'/thumbnail/thumbnail_side.png')
+os.makedirs(f'{OUT}/PackageDefinitions/{PKG}/ContentInfo',exist_ok=True);fit((412,170)).save(f'{OUT}/PackageDefinitions/{PKG}/ContentInfo/Thumbnail.jpg',quality=90)
+print('project written to',OUT)
