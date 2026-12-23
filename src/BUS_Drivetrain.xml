@@ -1,0 +1,91 @@
+<!-- Enviro200 MMC 11.5m drivetrain: Cummins ISB 180hp + Voith DIWA.6 4-speed. DRAFT, not yet run in MSFS.
+     Figures come from the bus's OMSI engine and gearbox files, except those marked TUNE.
+     The idea of driving the vehicle by adjusting VELOCITY BODY Z comes from WombiiActual's fire truck;
+     the logic below was written for this bus.
+     L:BUS_Selector  0 = neutral, 1 = drive, 2 = reverse -->
+<Component ID="BUS_Drivetrain">
+  <UseTemplate Name="ASOBO_GT_Update">
+    <UPDATE_ONCE>True</UPDATE_ONCE>
+    <UPDATE_CODE>
+      0 (&gt;L:BUS_Selector, number)
+      1 (&gt;L:BUS_Gear, number)
+      660 (&gt;L:BUS_RPM, number)
+      0 (&gt;L:BUS_ShiftTimer, number)
+      (E:SIMULATION TIME, second) (&gt;L:BUS_LastTime, number)
+    </UPDATE_CODE>
+  </UseTemplate>
+  <UseTemplate Name="ASOBO_GT_Update">
+    <FREQUENCY>20</FREQUENCY>
+    <UPDATE_CODE>
+      (E:SIMULATION TIME, second) (L:BUS_LastTime, number) - 0 max 0.2 min (&gt;L:BUS_dt, number)
+      (E:SIMULATION TIME, second) (&gt;L:BUS_LastTime, number)
+      (A:VELOCITY BODY Z, meters per second) (&gt;L:BUS_v, number)
+      (A:GENERAL ENG THROTTLE LEVER POSITION:1, percent) 100 / 0 max 1 min (&gt;L:BUS_Pedal, number)
+
+      (L:BUS_v, number) abs 0.419 / 9.5493 * 5.74 * (&gt;L:BUS_ShaftRPM, number)
+
+      (L:BUS_ShiftTimer, number) (L:BUS_dt, number) - 0 max (&gt;L:BUS_ShiftTimer, number)
+      (L:BUS_Gear, number) (&gt;L:BUS_OldGear, number)
+      (L:BUS_ShiftTimer, number) 0 == (L:BUS_Selector, number) 1 == and if{
+        (L:BUS_Gear, number) 1 == if{
+          (L:BUS_ShaftRPM, number) 700 (L:BUS_Pedal, number) 100 * + &gt; if{ 2 (&gt;L:BUS_Gear, number) }
+        }
+        (L:BUS_Gear, number) 2 == if{
+          (L:BUS_ShaftRPM, number) 1200 (L:BUS_Pedal, number) 101 * + &gt; if{ 3 (&gt;L:BUS_Gear, number) }
+          (L:BUS_ShaftRPM, number) 450 (L:BUS_Pedal, number) 200 * + &lt; if{ 1 (&gt;L:BUS_Gear, number) }
+        }
+        (L:BUS_Gear, number) 3 == if{
+          (L:BUS_ShaftRPM, number) 1715 (L:BUS_Pedal, number) 60 * + &gt; if{ 4 (&gt;L:BUS_Gear, number) }
+          (L:BUS_ShaftRPM, number) 1100 &lt; if{ 2 (&gt;L:BUS_Gear, number) }
+        }
+        (L:BUS_Gear, number) 4 == if{
+          (L:BUS_ShaftRPM, number) 1600 &lt; if{ 3 (&gt;L:BUS_Gear, number) }
+        }
+      }
+      (L:BUS_Selector, number) 1 == ! if{ 1 (&gt;L:BUS_Gear, number) }
+      (L:BUS_Gear, number) (L:BUS_OldGear, number) == ! if{ 0.6 (&gt;L:BUS_ShiftTimer, number) }
+
+      1.43 (&gt;L:BUS_Ratio, number)
+      (L:BUS_Gear, number) 3 == if{ 1 (&gt;L:BUS_Ratio, number) }
+      (L:BUS_Gear, number) 4 == if{ 0.7 (&gt;L:BUS_Ratio, number) }
+
+      (L:BUS_ShaftRPM, number) (L:BUS_Ratio, number) * 660 max (&gt;L:BUS_TargetRPM, number)
+      (L:BUS_Gear, number) 1 == if{
+        (L:BUS_TargetRPM, number) 660 (L:BUS_Pedal, number) 640 * + max (&gt;L:BUS_TargetRPM, number)
+      }
+      (L:BUS_Selector, number) 0 == if{ 660 (L:BUS_Pedal, number) 1440 * + (&gt;L:BUS_TargetRPM, number) }
+      (L:BUS_TargetRPM, number) (A:GENERAL ENG COMBUSTION:1, bool) * (&gt;L:BUS_TargetRPM, number)
+      (L:BUS_TargetRPM, number) (L:BUS_RPM, number) - (L:BUS_dt, number) 5 * 1 min * (L:BUS_RPM, number) + (&gt;L:BUS_RPM, number)
+
+      450
+      (L:BUS_RPM, number) 800 - 400 / 0 max 1 min 250 * +
+      (L:BUS_RPM, number) 1600 - 500 / 0 max 1 min 205 * -
+      2200 (L:BUS_RPM, number) - 90 / 0 max 1 min *
+      (&gt;L:BUS_Torque, number)
+
+      1
+      (L:BUS_Gear, number) 1 == if{ 0.4 1 (L:BUS_ShaftRPM, number) 750 / - 0 max * + }
+      (&gt;L:BUS_Converter, number)
+
+      (L:BUS_Torque, number) (L:BUS_Pedal, number) * (L:BUS_Ratio, number) * 5.74 * 0.419 / 0.88 *
+      (L:BUS_Converter, number) *
+      (L:BUS_ShiftTimer, number) 0.1 &gt; if{ 0.35 * }
+      (&gt;L:BUS_Force, number)
+
+      (L:BUS_Pedal, number) 0.02 &lt; (L:BUS_v, number) abs 1.5 &gt; and (L:BUS_Selector, number) 0 == ! and if{ -1200 (&gt;L:BUS_Force, number) }
+
+      (L:BUS_Selector, number) 0 == ! (A:GENERAL ENG COMBUSTION:1, bool) and (A:BRAKE PARKING POSITION, bool) ! and (A:SIM ON GROUND, bool) and if{
+        (L:BUS_Selector, number) 1 == if{
+          (L:BUS_v, number) 23.6 &lt; (L:BUS_Force, number) 0 &lt; or if{
+            (L:BUS_v, number) (L:BUS_Force, number) 8301 / (L:BUS_dt, number) * + (&gt;A:VELOCITY BODY Z, meters per second)
+          }
+        }
+        (L:BUS_Selector, number) 2 == if{
+          (L:BUS_v, number) -4 &gt; (L:BUS_Force, number) 0 &lt; or if{
+            (L:BUS_v, number) (L:BUS_Force, number) 8301 / (L:BUS_dt, number) * - (&gt;A:VELOCITY BODY Z, meters per second)
+          }
+        }
+      }
+    </UPDATE_CODE>
+  </UseTemplate>
+</Component>

@@ -1,0 +1,29 @@
+# Private inputs and generated output. Never commit these.
+work/
+
+# V3D's model, textures, sounds and anything converted from them
+*.o3d
+*.blend
+*.blend[0-9]
+*.gltf
+*.glb
+*.bin
+*.png
+*.jpg
+*.jpeg
+*.dds
+*.tga
+*.bmp
+*.psd
+*.wav
+*.pck
+*.osc
+*.bus
+*.hof
+*.cti
+*.oft
+*.zip
+*.7z
+
+__pycache__/
+*.pyc
