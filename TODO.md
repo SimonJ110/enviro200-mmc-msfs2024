@@ -1,0 +1,20 @@
+# Queue
+
+## Requested
+- [ ] **Avatar:** leaving the driver's seat puts the avatar underground. Spawn it on board instead, on the front ramp area just inside the entrance door.
+- [ ] **Emergency door buttons:** make them work in avatar (walk-around) mode, so the doors can be opened from inside and outside on foot.
+
+## Waiting for test results
+- [ ] Steering wheel, dials and ride height after the latest fix
+- [ ] Driver's view height
+- [ ] Mirrors (plain white from outside; not yet checked from the driver's seat)
+- [ ] Handling, gear changes, braking and turning circle
+- [ ] Indicators, headlights and destination buttons
+
+## Later
+- [ ] Engine and door sounds
+- [ ] Wiper and wheelchair ramp controls
+- [ ] Saloon lighting that lights the interior
+- [ ] Driver's screen and ticket machine screen
+- [ ] Kneeling suspension, next-stop bells, reversing camera
+- [ ] Replace the borrowed spoiler and flap controls, if wanted
