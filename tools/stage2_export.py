@@ -132,6 +132,17 @@ for n,an_ in(('dashboard_switch_lights','light_knob'),('dashboard_button_5','swi
   for fc in act.layers[0].strips[0].channelbags[0].fcurves:
     for k in fc.keyframe_points:k.interpolation='LINEAR'
   t=e.animation_data.nla_tracks.new();t.name=an_;t.strips.new(an_,0,act);e.animation_data.action=None;e.rotation_euler=(0,0,0)
+# ---- the light knob also pulls out for the rear fog light: a second pivot above the turning one, sliding along its axis
+kn=D['dashboard_switch_lights'].parent;pull=bpy.data.objects.new('piv_light_knob_pull',None);C['Bus shared'].objects.link(pull)
+bpy.context.view_layer.update();mw=kn.matrix_world.copy();pull.matrix_world=mw;pull.parent=kn.parent
+bpy.context.view_layer.update();kn.parent=pull;kn.matrix_parent_inverse=mw.inverted();bpy.context.view_layer.update()
+assert (kn.matrix_world.translation-mw.translation).length<1e-5
+base=pull.location.copy();out=mw.to_3x3().col[0].normalized()
+for fr,d in((0,0),(100,.007)): pull.location=base+out*d;pull.keyframe_insert('location',frame=fr)
+act=pull.animation_data.action
+for fc in act.layers[0].strips[0].channelbags[0].fcurves:
+  for k in fc.keyframe_points:k.interpolation='LINEAR'
+t=pull.animation_data.nla_tracks.new();t.name='light_knob_pull';t.strips.new('light_knob_pull',0,act);pull.animation_data.action=None;pull.location=base
 # ---- suspension: wheels move with the spring compression MSFS reports (0-100% of travel)
 import suspension as SU
 for var,an_ in(('Axle_Suspension_0_L','susp_front_left'),('Axle_Suspension_0_R','susp_front_right'),('Axle_Suspension_1_L','susp_rear_left'),('Axle_Suspension_1_R','susp_rear_right')):

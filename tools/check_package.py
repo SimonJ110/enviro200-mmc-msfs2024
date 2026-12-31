@@ -44,6 +44,10 @@ def run(T,S,st=None):
       st.append(O[t]())
     i+=1
   return st
+EVENTS=('WheelUp','WheelDown','LeftSingle','MiddleSingle','Lock','LeftDrag')
+def mouse(t,event,x=0.):   # what a click script looks like to the interpreter for one mouse event
+  t=re.sub(r"\(M:Event\) '(\w+)' scmi 0 ==",lambda m:str(int(m.group(1)==event)),t)
+  return re.sub(r'\((O:\w+)\)',r'(\1, number)',t.replace('(M:RelativeX)',str(x)))
 scripts=0
 for x in('BUS_E200MMC.xml','BUS_E200MMC_INT.xml'):
   r=ET.parse(C+'/model/'+x).getroot();g=json.load(open(C+'/model/'+r.find('LODS/LOD').get('ModelFile')))
@@ -60,15 +64,22 @@ for x in('BUS_E200MMC.xml','BUS_E200MMC_INT.xml'):
   lit={q['name'] for q in g['nodes'] if 'mesh' in q for p in g['meshes'][q['mesh']]['primitives'] if any(g['materials'][p['material']].get('emissiveFactor',[0]))}
   driven={c.get('Node') for c in r.iter('Component') for u in c.iter('EMISSIVE_CODE')}
   if lit-driven: bad.append((x,'lamp always on',lit-driven))
-  for tag,want in(('UPDATE_CODE',0),('LEFT_SINGLE_CODE',0),('POSITIVE_AXIS_CODE',0),('NEGATIVE_AXIS_CODE',0),('ANIM_CODE',1),('EMISSIVE_CODE',1),('VISIBILITY_CODE',1)):
+  for tag,want in(('UPDATE_CODE',0),('LEFT_SINGLE_CODE',0),('CALLBACKCODE_DEFAULT_IM',0),('CALLBACKCODE_DRAG_IM',0),('ANIM_CODE',1),('EMISSIVE_CODE',1),('VISIBILITY_CODE',1)):
     for c in r.iter(tag):
       for v in itertools.product((0,1),(0,1,2),(0.,7.)):
         S={k:float(v[0]) for k in('A:ELECTRICAL MASTER BATTERY','A:LIGHT NAV','A:LIGHT TAXI','A:GENERAL ENG COMBUSTION:1','L:BUS_Hazard')};S.update({'L:BUS_Selector':float(v[1]),'A:VELOCITY BODY Z':v[2],'E:SIMULATION TIME':1.})
         try:
-          k=len(run(tok(c.text),S))
+          k=max(len(run(tok(mouse(c.text,ev,.3)),S)) for ev in EVENTS) if tag.startswith('CALLBACK') else len(run(tok(c.text),S))
           if k!=want: raise Err(f'leaves {k} values')
         except Exception as e: bad.append((x,tag,repr(e),c.text.strip()[:80]));break
       scripts+=1
+  for c in r.iter('Component'):   # the light knob must stop at both ends, and only pull out with the lights on
+    if c.get('ID')=='dashboard_switch_lights':
+      for t_ in('CALLBACKCODE_DEFAULT_IM','CALLBACKCODE_DRAG_IM'):
+        S={};code=c.find('.//'+t_).text;seq=[]
+        for e_ in('MiddleSingle','WheelUp','WheelUp','WheelUp','MiddleSingle','WheelDown','MiddleSingle','WheelDown','WheelDown'):
+          run(tok(mouse(code,e_)),S);seq.append((int(S.get('L:BUS_LightMode',0)),int(S.get('L:BUS_Fog',0))))
+        if seq!=[(0,0),(1,0),(2,0),(2,0),(2,1),(1,1),(1,0),(0,0),(0,0)]: bad.append(('light knob',t_,seq))
   U={os.path.basename(i['uri']) for i in g['images']}
   for t in U:
     if not(os.path.exists(f'{C}/texture/{t}') and os.path.exists(f'{C}/texture/{t}.xml')): bad.append(('texture',t))

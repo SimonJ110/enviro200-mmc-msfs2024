@@ -18,7 +18,8 @@
 - [x] Headlights and front indicators
 - [ ] Side lights no longer make the whole interior and body glow
 - [ ] Entrance and cab lights with doors open and side lights on
-- [ ] Light knob on the mouse wheel
+- [x] Light knob on the mouse wheel
+- [ ] Light knob middle click: pulls out for the rear fog light
 - [x] Cab light switch
 - [ ] Lower saloon switch works all saloon lights (upper switch is redundant)
 - [ ] Parking brake lever
