@@ -10,8 +10,8 @@
 ## Waiting for test results
 - [x] Steering wheel and dials
 - [ ] Ride height, moving suspension and needle sweep
-- [ ] Passenger loading from the tablet's Cargo tab
-- [ ] Passenger weight: ride height and acceleration when loaded
+- [x] Passenger weight loads from the tablet's Cargo tab and lowers the bus
+- [ ] Even passenger areas (driver no longer gets a share), acceleration when loaded
 - [x] Driver's view height (ChasePlane was overriding it)
 - [x] Mirrors: MSFS has no working mirror feature (scrapped by Asobo). Replaced with three rear-facing mirror views; revisit if Asobo brings it back
 - [ ] Handling, gear changes, braking and turning circle

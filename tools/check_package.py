@@ -99,8 +99,9 @@ print('road level at rest: tyres',round(hub+SU.EMPTY-.423,3),'wheels',round((pt[
 names=[l.split(',')[4].strip() for l in re.findall(r'(?m)^station_load\.\d+ *=(.*)$',fm)];nv=open(C+'/navigation_graph/navigation_graph_cargo.cfg').read()
 secs=re.findall(r'\[MassSection\.\d+\]\nname = (.*)\nstationLoadName = (.*)\nmaxMass = (\d+)',nv);graph=re.search(r'massSections = (.*)',nv).group(1).split(', ')
 if len(names)!=int(re.search(r'max_number_of_stations = (\d+)',fm).group(1)): bad.append(('station count',names))
-bad+=[('tablet station',x) for x in secs if x[1] not in names or x[0] not in graph]+[('station not on tablet',x) for x in names[1:] if x not in [q[1] for q in secs]]
-total=float(re.search(r'(?m)^empty_weight = ([\d.]+)',fm).group(1))+350+170+sum(int(x[2]) for x in secs);print('fully loaded',round(total/2.20462),'kg')
+bad+=[('tablet station',x) for x in secs if x[1] not in names or x[0] not in graph]+[('station not on tablet',x) for x in names if x not in [q[1] for q in secs]]
+total=float(re.search(r'(?m)^empty_weight = ([\d.]+)',fm).group(1))+350+sum(int(x[2]) for x in secs);print('fully loaded',round(total/2.20462),'kg')
+if len({x[2] for x in secs})!=1: bad.append(('uneven areas, MSFS loads them equally',secs))
 if total>float(re.search(r'max_gross_weight = ([\d.]+)',fm).group(1)): bad.append(('overweight when full',total))
 print('xml files',n,'scripts run',scripts,'problems',len(bad));[print(' ',b) for b in bad[:30]]
 sys.exit(bool(bad))
