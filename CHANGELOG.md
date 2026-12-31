@@ -56,7 +56,7 @@ First drivable, walkable version. Tested in MSFS 2024 except where noted.
 ### Known issues
 - Stepping out of the cab puts you outside the bus, not on the front platform.
 - The front doors do not block you on foot when shut.
-- Copying files into the project while the sim is open makes MSFS reload the bus. This can put the avatar underground until the sim is restarted.
+- Copying files into the project while the sim is open makes MSFS reload the bus. This can put the avatar underground or leave old and new behaviour mixed together. End the flight, load another aircraft, then load the bus again (or restart the sim).
 - The avatar needs about 1.1 m of space, so the solid part of each seat is set back from the aisle.
 
 ### Still to do

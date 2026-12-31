@@ -39,7 +39,7 @@
 
 ## Later
 - [ ] More sounds: turbo, brake squeal, ramp, stop bell
-- [ ] Horn (middle of the steering wheel), wipers and washer (bottom of the windscreen), to confirm in the sim
+- [x] Horn (middle of the steering wheel), wipers and washer (bottom of the windscreen)
 - [ ] Wheelchair ramp control
 - [ ] Rain cleared from the windscreen by the wipers, and visible washer spray
 - [ ] Driver's screen and ticket machine screen
