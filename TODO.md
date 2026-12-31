@@ -1,7 +1,12 @@
 # Queue
 
 ## Requested
-- [ ] **Avatar:** everything on foot works (floor, seats, walls, cab door, sitting down). Still to do: step out onto the front platform without a seat helper of our own (that crashed the sim).
+- [ ] **Avatar:** everything on foot works (floor, seats, walls, cab door, sitting down). Still to do: stepping out of the cab onto the front platform.
+  - Works: the bus's own seat loads without crashing. Flights start on foot outside the front doors. The cab door uses its own exit, which arrives at the right spot on the platform, but on the road, not on the floor.
+  - The driver is on the road straight away, he does not fall (31 Dec 23:49).
+  - Ruled out, each after a full restart: solid floors in the cab model as well, `projectOnGround = 0`, a point 32 cm and 5 cm above the floor. A point that moves is only read once, as the bus loads.
+  - Not tried: whether an exit point's height does anything at all (put it very high once), one hollow shell in place of separate solid blocks, leaving the floor solids out of the outside model.
+  - Until then: Shift+C from the cab goes outside the front doors.
 - [x] **Kneeling:** confirmed in the sim. Front only, 80 mm, hold the buttons, parking brake on, levels when the brake comes off. Extra: the kneeling symbol on the driver display.
 
 ## Waiting for test results

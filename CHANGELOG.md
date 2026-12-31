@@ -56,7 +56,7 @@ First drivable, walkable version. Tested in MSFS 2024 except where noted.
 - A driver's seat helper of our own, meant to let you step out onto the front platform. The sim crashed as the bus loaded, and the crash stopped once it was taken out.
 
 ### Known issues
-- Stepping out of the cab should now lead to the front platform, using a seat set-up of the bus's own (not yet confirmed in the sim).
+- Middle clicking the cab door puts you at the front platform but down on the road, not on the floor. Use Shift+C to step out, which puts you outside the front doors.
 - Copying files into the project while the sim is open makes MSFS reload the bus. This can put the avatar underground or leave old and new behaviour mixed together. End the flight, load another aircraft, then load the bus again (or restart the sim).
 - The avatar needs about 1.1 m of space, so the solid part of each seat is set back from the aisle.
 
