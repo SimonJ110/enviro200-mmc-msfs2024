@@ -76,3 +76,25 @@ for start in itertools.product((0,1),repeat=3):
   want=1-start[0];end=[b if b==want else 1-b for b in start];assert end==[want]*3
 print('master switch: works all three batteries from every starting mix')
 
+# ---- kneeling, with a simple front spring: 5 s down, stops where the button is let go, level again when the parking brake comes off
+import suspension as SU
+kn=[html.unescape(e.text) for e in next(c for c in ET.parse(C+'/model/BUS_E200MMC.xml').iter('Component') if c.get('ID')=='BUS_Kneeling').iter('UPDATE_CODE')];W='A:PAYLOAD STATION WEIGHT:1';K=SU.GROSS_KG*2.20462*8.646/21.22/SU.STATIC
+def bus(load,park=1.):
+  S={'E:SIMULATION TIME':100.,W:load,'A:BRAKE PARKING POSITION':park,'A:ELECTRICAL MASTER BATTERY:1':1.,'L:BUS_Air2':9.};spring(S);run(tok(kn[0]),S);return S
+def spring(S):
+  c=(SU.EMPTY+S[W]/K)/SU.TRAVEL*100;S['A:CONTACT POINT COMPRESSION:0']=S['A:CONTACT POINT COMPRESSION:1']=c;return c*SU.TRAVEL*10
+def go(S,secs,btn=0,lag=False,**kw):
+  S['L:BUS_KneelBtn']=float(btn)
+  for _ in range(round(secs*12)):
+    S['E:SIMULATION TIME']+=1/12;real=S[W];
+    if lag: S[W]=S.get('old',real)
+    seen=S[W];e=run(tok(kn[1]),S);assert not e,e
+    if lag: new=S[W] if S[W]!=seen else real;S['old']=real;S[W]=new
+    spring(S)
+  return spring(S)
+for load in(0.,2900.):
+  S=bus(load);h=spring(S);full=h-go(S,6,-1);S2=bus(load);go(S2,2.5,-1);half=h-go(S2,3);up=h-go(S2,1.3,1);S['A:BRAKE PARKING POSITION']=0.;back=h-go(S,3);print(f'kneel with {load:.0f} lb in the front: sinks {-full:.0f} mm, let go halfway {-half:.0f} mm, raised again {-up:.0f} mm, brake off {-back:.0f} mm, air {S["L:BUS_Air2"]:.2f}, weight left behind {S[W]-load:.1f} lb')
+  assert abs(back)<.5 and abs(up)<1 and abs(S[W]-load)<2
+S=bus(0.);go(S,6,-1);S[W]=1500.;go(S,1);S['A:BRAKE PARKING POSITION']=0.;go(S,3);print('passengers loaded on the tablet while knelt: front area ends at',round(S[W]),'lb');assert abs(S[W]-1500)<2
+S=bus(0.,0.);a=spring(S);assert abs(go(S,5,-1)-a)<.01;print('parking brake off: button does nothing')
+S=bus(500.);go(S,6,-1,True);S['A:BRAKE PARKING POSITION']=0.;go(S,4,0,True);assert abs(S[W]-500)<3,S[W];print('slow readback: still returns to the right weight')

@@ -4,7 +4,7 @@
 - [ ] **Avatar:** everything on foot works (floor, seats, walls, cab door, sitting down). Still to do: step out onto the front platform without a seat helper of our own (that crashed the sim), passenger doors solid when shut.
 - [ ] **Emergency door buttons:** make them work in avatar (walk-around) mode, so the doors can be opened from inside and outside on foot.
 - [ ] **Driver's seat:** click the seat to enter or leave the cab, moving between driving and walking around on board.
-- [ ] **Kneeling:** the up/down bus button (`dashboard_button_22_a` up, `dashboard_button_22_b` down) lowers the bus for boarding. In OMSI it takes 5 s to go down, 2.5 s to rise, and cancels when the parking brake is released.
+- [ ] **Kneeling (built, to confirm in the sim):** front only, 80 mm, hold the buttons, parking brake on; extra weight over the front axle makes the bus sink on its springs. Still to do: the kneeling symbol on the driver display. Notes: the up/down bus button (`dashboard_button_22_a` up, `dashboard_button_22_b` down) lowers the bus for boarding. In OMSI it takes 5 s to go down, 2.5 s to rise, and cancels when the parking brake is released.
 
 ## Waiting for test results
 - [x] Steering wheel, dials and needle sweep

@@ -194,7 +194,7 @@ LAMP={'did_display_lowair':f'(L:BUS_Air1, number) 5.5 < (L:BUS_Air2, number) 5.5
  'did_saloon-lights-1':f'(L:BUS_LightLower, bool) {BAT} and','did_saloon-lights-2':'0','elec_busbar_main_sw':BAT,'did_engine-on':f'{IGN} {BAT} and',
  'cockpit_light_feststellbremse':f'(A:BRAKE PARKING POSITION, bool) {BAT} and','cockpit_light_batterie':f'{IGN} ! {BAT} and',
  'cockpit_tuertaster1':f'(L:BUS_DoorPos, number) 50 > {BAT} and','cockpit_tuertaster2':f'(L:BUS_DoorPos, number) 50 > {BAT} and','':f'{BAT} 0.6 *'}
-LAMP['lcd']=BAT
+LAMP['lcd']=BAT;LAMP.update({'kneel_dn':f'(L:BUS_KneelBtn, number) 0 < {BAT} and','kneel_up':f'(L:BUS_KneelBtn, number) 0 > {BAT} and'})
 SPECIAL={'dashboard_display':'0','dashboard_button_fog_light':f'(L:BUS_Fog, bool) {BAT} and','gear_selector_d':f'(L:BUS_Selector, number) 1 == 0.9 * 0.1 + {BAT} *','gear_selector_n':f'(L:BUS_Selector, number) 0 == 0.9 * 0.1 + {BAT} *','gear_selector_r':f'(L:BUS_Selector, number) 2 == 0.9 * 0.1 + {BAT} *',
  'dashboard_door_open_display':f'(L:BUS_DoorPos, number) 2 > {BAT} and'}
 n=len(DESTINATIONS)
@@ -212,6 +212,8 @@ KEY='(L:BUS_Key, bool) ! (>L:BUS_Key, bool)';SEND=f'(L:BUS_Pick, number) (>L:BUS
 NEXT=(f'(L:BUS_Pick, number) 1 + {n} % (>L:BUS_Pick, number) {KEY}','Next destination');PREV=(f'(L:BUS_Pick, number) {n-1} + {n} % (>L:BUS_Pick, number) {KEY}','Previous destination')
 CLICK.update({'eric_key_x':PREV,'eric_key_y':NEXT,'panel_ibis2_rueck_stumm':PREV,'panel_ibis2_fortschaltung':NEXT,'eric_key_f':(SEND,'Put on the signs'),'panel_ibis2_eingabe':(SEND,'Put on the signs'),'eric_key_i':('0 (>L:BUS_Pick, number) '+SEND,'Not in Service')})
 CLICK.update({f'panel_ibis2_{d}':(f'(L:BUS_Pick, number) 10 * {d} + 100 % (>L:BUS_Try, number) (L:BUS_Try, number) {n} < if{{ (L:BUS_Try, number) (>L:BUS_Pick, number) }} els{{ {d} (>L:BUS_Pick, number) }} {KEY}',f'Destination code: {d}') for d in range(10)})
+# kneeling: held buttons
+HOLD={'dashboard_button_22_a':('1','Kneel: hold to raise (parking brake on)'),'dashboard_button_22_b':('-1','Kneel: hold to lower (parking brake on)')}
 # things that slide: mouse wheel moves them, a click opens or closes them fully
 SLIDE={'cab_window_int':('L:BUS_WindowT','Cab window: wheel sets it (slowly for 1% steps), click for fully open or closed'),'drivers_blind':('L:BUS_BlindFrontT','Front sun blind: wheel sets it (slowly for 1% steps), click for fully open or closed'),'drivers_blind_side':('L:BUS_BlindSideT','Side sun blind: wheel sets it (slowly for 1% steps), click for fully open or closed')}
 # clicks that also work on foot. part, model, action, tooltip, how close you must be (feet), preset
@@ -271,6 +273,7 @@ def parts(model,have):
     if nd in('ext_lights_brake_115','ext_lights_indicator_left_rear_115','ext_lights_indicator_right_rear_115') or nd.startswith('ext_lights_front_'): b+=tpl('ASOBO_GT_Visibility_Code',VISIBILITY_CODE=LAMP[lamps[nd]['vars'][0]])
     if model=='int' and nd in CLICK: b+=tpl('ASOBO_GT_Interaction_LeftSingle_Code',NODE_ID=nd,LEFT_SINGLE_CODE=CLICK[nd][0],TOOLTIPID=CLICK[nd][1])
     if nd.startswith('lcd_'): b+=tpl('ASOBO_GT_Visibility_Code',VISIBILITY_CODE=f'(L:BUS_Pick, number) (L:BUS_Destination, number) == {BAT} and' if nd=='lcd_ok' else f'(L:BUS_Pick, number) {int(nd[4:])} == {BAT} and')
+    if model=='int' and nd in HOLD: b+=tpl('ASOBO_GT_Interaction_LeftSingle_Leave_Code',NODE_ID=nd,TOOLTIPID=HOLD[nd][1],LEFT_SINGLE_CODE=f'{HOLD[nd][0]} (>L:BUS_KneelBtn, number)',LEFT_LEAVE_CODE='0 (>L:BUS_KneelBtn, number)')
     if model=='int' and nd in SLIDE: b+=slide(nd,*SLIDE[nd])
     if model=='int' and nd in KNOB: b+=knob(nd,*KNOB[nd])
     if b: o+=comp(nd,b)
@@ -405,9 +408,30 @@ P3=lambda x,y,z:f'{x*FT:.3f}, {(y-RISE)*FT:.3f}, {z*FT:.3f}'
 w('work/platform_spawn.cfg',f'[Node.0]\nname = BUS_PLATFORM\ntag = SPAWN_EXTERIOR_SECOND\npos = {P3(-.58,.48,4.25)}\npbh = 0, 0, 180\n')
 s_=open(C+'/config/aircraft.cfg',encoding='utf-8',newline=None).read()
 w(C+'/config/aircraft.cfg',s_.rstrip()+'\n\n[INTERACTIONMGR.0]\ngraph = navigation_graph_preflight.cfg\n')
+# ------------------------------------------------------------ kneeling: the front sinks 80 mm (Alexander Dennis: first step 320 mm, 240 mm knelt)
+# MSFS cannot let air out of a spring, so extra weight is put over the front axle instead: the front passenger area sits right above it.
+# 80 mm needs 80/120 of the weight the front axle carries at maximum gross weight. Changes made on the tablet while knelt are kept.
+KNEEL_LB=round(.08/SU.STATIC*SU.GROSS_KG*2.20462*(-3.51+12.156)/(9.064+12.156));ST='PAYLOAD STATION WEIGHT:1, pounds'
+KNEEL=f'''(E:SIMULATION TIME, second) (L:BUS_KneelLast, number) - 0 max 0.3 min (>L:BUS_KneelDt, number) (E:SIMULATION TIME, second) (>L:BUS_KneelLast, number)
+					(L:BUS_Kneel, number) (>L:BUS_KneelWas, number) 0 (>L:BUS_KneelMove, number)
+					(A:BRAKE PARKING POSITION, bool) {BAT} and (A:VELOCITY BODY Z, meters per second) abs 0.1 < and if{{
+						(L:BUS_KneelBtn, number) 0 < (A:CONTACT POINT COMPRESSION:0, percent) 96 < and (A:CONTACT POINT COMPRESSION:1, percent) 96 < and if{{ (L:BUS_Kneel, number) (L:BUS_KneelDt, number) 5 / + 1 min (>L:BUS_Kneel, number) }}
+						(L:BUS_KneelBtn, number) 0 > (L:BUS_Air2, number) 5 > and if{{ (L:BUS_Kneel, number) (L:BUS_KneelDt, number) 2.5 / - 0 max (>L:BUS_Kneel, number) }}
+					}}
+					(A:BRAKE PARKING POSITION, bool) ! (L:BUS_Air2, number) 5 > and if{{ (L:BUS_Kneel, number) (L:BUS_KneelDt, number) 2.5 / - 0 max (>L:BUS_Kneel, number) }}
+					(L:BUS_Kneel, number) (L:BUS_KneelWas, number) > if{{ -1 (>L:BUS_KneelMove, number) }}
+					(L:BUS_Kneel, number) (L:BUS_KneelWas, number) < if{{ 1 (>L:BUS_KneelMove, number) (L:BUS_Air2, number) (L:BUS_KneelWas, number) (L:BUS_Kneel, number) - 0.5 * - 0 max (>L:BUS_Air2, number) }}
+					(A:{ST}) (>L:BUS_KneelRead, number)
+					(L:BUS_KneelRead, number) (L:BUS_KneelPut, number) - abs 2 > (L:BUS_KneelRead, number) (L:BUS_KneelPutOld, number) - abs 2 > and if{{ (L:BUS_KneelRead, number) (>L:BUS_KneelBase, number) (L:BUS_KneelRead, number) (>L:BUS_KneelPut, number) }}
+					(L:BUS_KneelPut, number) (>L:BUS_KneelPutOld, number)
+					(L:BUS_KneelBase, number) (L:BUS_Kneel, number) {KNEEL_LB} * + (>L:BUS_KneelWant, number)
+					(L:BUS_KneelWant, number) (L:BUS_KneelPut, number) - abs 2 > if{{ (L:BUS_KneelWant, number) (>L:BUS_KneelPut, number) (L:BUS_KneelWant, number) (>A:{ST}) }}
+'''
+KNEEL0=' '.join(f'0 (>L:BUS_Kneel{k}, number)' for k in('','Btn','Was','Move','Dt'))+' (E:SIMULATION TIME, second) (>L:BUS_KneelLast, number) '+' '.join(f'(A:{ST}) (>L:BUS_Kneel{k}, number)' for k in('Base','Put','PutOld'))
+KNEELER='\t\t<Component ID="BUS_Kneeling">\n\t\t\t<UseTemplate Name="ASOBO_GT_Update">\n\t\t\t\t<UPDATE_ONCE>True</UPDATE_ONCE>\n\t\t\t\t<UPDATE_CODE>'+esc(KNEEL0)+'</UPDATE_CODE>\n\t\t\t</UseTemplate>\n\t\t\t<UseTemplate Name="ASOBO_GT_Update">\n\t\t\t\t<FREQUENCY>12</FREQUENCY>\n\t\t\t\t<UPDATE_CODE>\n\t\t\t\t\t'+esc(KNEEL)+'\t\t\t\t</UPDATE_CODE>\n\t\t\t</UseTemplate>\n\t\t</Component>\n'
 G=lambda n_:str(uuid.uuid5(uuid.NAMESPACE_URL,'enviro200mmc-'+n_))
 wheel=lambda side:f'(A:{side} WHEEL ROTATION ANGLE, radians) 15.9155 * 100 %'
-ext=CONTROLS+drv+anim('door_front',DOOR)+anim('door_rear',DOOR)+anim('steering_left',STEER)+anim('steering_right',STEER)+''.join(anim('wheel_'+a,wheel(b),True) for a,b in(('front_left','LEFT'),('rear_left','LEFT'),('front_right','RIGHT'),('rear_right','RIGHT')))+''.join(anim('susp_'+a,f'(A:CONTACT POINT COMPRESSION:{i}, percent)') for i,a in enumerate(('front_left','front_right','rear_left','rear_right')))+anim('cab_door','(L:BUS_CabDoorPos, number)')+anim('wheelchair_ramp','0')+anim('cab_window','(L:BUS_WindowPos, number)')+anim('wiper_left','0')+anim('wiper_right','0')+parts('ext',nodes('BUS_E200MMC_LOD0.gltf'))
+ext=CONTROLS+KNEELER+drv+anim('door_front',DOOR)+anim('door_rear',DOOR)+anim('steering_left',STEER)+anim('steering_right',STEER)+''.join(anim('wheel_'+a,wheel(b),True) for a,b in(('front_left','LEFT'),('rear_left','LEFT'),('front_right','RIGHT'),('rear_right','RIGHT')))+''.join(anim('susp_'+a,f'(A:CONTACT POINT COMPRESSION:{i}, percent)') for i,a in enumerate(('front_left','front_right','rear_left','rear_right')))+anim('cab_door','(L:BUS_CabDoorPos, number)')+anim('wheelchair_ramp','0')+anim('cab_window','(L:BUS_WindowPos, number)')+anim('wiper_left','0')+anim('wiper_right','0')+parts('ext',nodes('BUS_E200MMC_LOD0.gltf'))
 tacho='(L:BUS_v, number) abs 3.6 * 129 / 100 * 100 min (L:BUS_Sweep, number) max';rev='(L:BUS_RPM, number) 3000 / 100 * 100 min (L:BUS_Sweep, number) max'
 inn=anim('door_front',DOOR)+anim('door_rear',DOOR)+anim('steering_wheel',STEER)+anim('needle_speed',tacho)+anim('needle_revs',rev)+anim('needle_air1','(L:BUS_Air1, number) 10 * 0 max 100 min')+anim('needle_air2','(L:BUS_Air2, number) 10 * 0 max 100 min')+anim('light_knob','(L:BUS_LightMode, number) 50 *')+anim('cab_door','(L:BUS_CabDoorPos, number)')+anim('cab_window','(L:BUS_WindowPos, number)')+anim('blind_front','(L:BUS_BlindFrontPos, number)')+anim('blind_side','(L:BUS_BlindSidePos, number)')+anim('light_knob_pull','(L:BUS_Fog, bool) 100 *')+anim('switch_cab_light','(L:BUS_LightCab, bool) 100 *')+anim('switch_lower_saloon','(L:BUS_LightLower, bool) 100 *')+anim('switch_upper_saloon','0')+anim('parking_brake_lever','(A:BRAKE PARKING POSITION, bool) 100 *')+parts('int',nodes('BUS_E200MMC_INT_LOD0.gltf'))
 w(C+'/model/BUS_E200MMC.xml',model(G('ext'),[('BUS_E200MMC_LOD0.gltf',25),('BUS_E200MMC_LOD1.gltf',8),('BUS_E200MMC_LOD2.gltf',0.5)],ext))
