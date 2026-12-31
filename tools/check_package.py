@@ -146,7 +146,7 @@ def middle(f,name):
   i=next(i for i,q in enumerate(g['nodes']) if q['name']==name);q=g['nodes'][i];c=np.array([0,0,0,1.])
   if 'mesh' in q: a=g['accessors'][g['meshes'][q['mesh']]['primitives'][0]['attributes']['POSITION']];c[:3]=(np.array(a['min'])+a['max'])/2
   return (mat(i)@c)[:3]
-for f,pt,part,far in(('BUS_E200MMC_LOD0.gltf','SND_ENGINE','ext_lights_tail_115',1.2),('BUS_E200MMC_LOD0.gltf','SND_REAR','ext_lights_reverse_115',1.2),('BUS_E200MMC_INT_LOD0.gltf','SND_LEVER','handbrake',.5),('BUS_E200MMC_INT_LOD0.gltf','SND_DASH','dashboard_switch_lights',.7),('BUS_E200MMC_INT_LOD0.gltf','SND_DOOR','door_light_glow_0',1.3)):
+for f,pt,part,far in(('BUS_E200MMC_LOD0.gltf','SND_ENGINE','ext_lights_tail_115',1.2),('BUS_E200MMC_LOD0.gltf','SND_REAR','ext_lights_fog_115',1.2),('BUS_E200MMC_INT_LOD0.gltf','SND_LEVER','handbrake',.5),('BUS_E200MMC_INT_LOD0.gltf','SND_DASH','dashboard_switch_lights',.7),('BUS_E200MMC_INT_LOD0.gltf','SND_DOOR','door_light_glow_0',1.3)):
   d_=float(np.linalg.norm(middle(f,pt)-middle(f,part)))
   if d_>far: bad.append(('sound point in the wrong place',pt,round(d_,2)))
 # ---- sounds: files present in the right format, each slot used once, each trigger set by the bus
