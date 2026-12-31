@@ -266,6 +266,16 @@ def on_door(name,h_,grow,mat):
   box(name,(lo[0],hi[0]),(lo[1],hi[1]),(lo[2],hi[2]),mat,'ext');o=D[name];o.parent=dr.parent;o.matrix_parent_inverse=dr.matrix_parent_inverse.copy();o.matrix_basis=dr.matrix_basis.copy()
 on_door('COL_cab_door',(-.385,1.5),0,SOLID)   # on trial: first suspect if the bus crashes on loading
 on_door('HIT_cab_door',(-.385,.45),.02,TARGET);on_door('HIT_cab_door_top',(.46,1.615),.02,TARGET)
+# wheelchair ramp: the model's hinge only turns 175 degrees, flat out to the side. It has to carry on down to the road, so the movement is
+# redrawn as 0-100% = 0-RAMP_TURN degrees. The target on it is for clicks on foot and moves with it
+import suspension as SU
+rp=D['ramp_115'];pv=rp.parent;act=pv.animation_data.nla_tracks[0].strips[0].action if pv.animation_data.nla_tracks else pv.animation_data.action
+for fc in [fc for l_ in act.layers for s_ in l_.strips for b_ in s_.channelbags for fc in b_.fcurves if fc.data_path=='rotation_euler' and fc.array_index==0]:
+  while fc.keyframe_points: fc.keyframe_points.remove(fc.keyframe_points[0])
+  for i in range(11): fc.keyframe_points.insert(i*10,-math.radians(SU.RAMP_TURN*i/10)).interpolation='LINEAR'
+  stat['ramp hinge']+=1
+c0,c1=[mathutils.Vector(rp.bound_box[i]) for i in(0,6)];g_=.02
+box('HIT_ramp',(c0.x-g_,c1.x+g_),(c0.y-g_,c1.y+g_),(c0.z-g_,c1.z+g_),TARGET,'ext');o=D['HIT_ramp'];o.parent=pv;o.matrix_parent_inverse=rp.matrix_parent_inverse.copy();o.matrix_basis=rp.matrix_basis.copy()
 hx=ha.copy();hx.data=ha.data.copy();hx.name='cab_door_handle_out';kind[hx.name]='ext'   # a visible latch in the outside model, for clicks on foot
 for c_ in ha.users_collection: c_.objects.link(hx)
 # how hard the lamp glass glows, as Simon knows them from the real bus: the rear fog light is the one nobody can miss

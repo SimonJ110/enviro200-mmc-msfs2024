@@ -10,3 +10,8 @@ EMPTY = STATIC * LOAD  # compression of the empty bus at rest
 # wheel height relative to the modelled position when the spring is fully extended / fully compressed
 WHEEL_EXTENDED = SETTLE - EMPTY
 WHEEL_COMPRESSED = SETTLE - EMPTY + TRAVEL
+# wheelchair ramp: hinge above the road with the springs fully extended, length and hinge-to-underside angle of its outer edge
+RAMP_TURN = 215        # degrees of hinge movement in the animation: 180 is flat out, the rest is down to the road
+RAMP_HINGE = .397 - WHEEL_EXTENDED
+RAMP_LENGTH, RAMP_LIP = .6569, 2.967
+RAMP_X, RAMP_Z = 1.84, 4.081     # where the outer edge lands: left of centre, forward (metres)

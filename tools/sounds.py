@@ -62,8 +62,10 @@ shot('custom_misc_sound_11','bus_engine_stops_out',E+'exterior/Cummins_ISB4_off.
 shot('custom_misc_sound_12','bus_engine_stops_in',E+'interior/Cummins_ISB4_off_int.wav',2.5,'Inside','EngineOff',14)
 shot('custom_sound_01','bus_door_open','Door/fdoor_opn.wav',2,'','DoorOpen',9)
 shot('custom_sound_02','bus_door_close','Door/fdoor_cls.wav',1.6,'','DoorClose',9)
-shot('custom_sound_03','bus_door_open_end','Door/fdoor_opn_hit.wav',.6,'','DoorOpened',9)
-shot('custom_sound_04','bus_door_close_end','Door/fdoor_cls_hit.wav',.6,'','DoorClosed',9)
+# the thud at the end of each door movement is mixed into the door's own sound, which leaves two slots for the wheelchair ramp
+THUD={'bus_door_open':('Door/fdoor_opn_hit.wav',.6,100/47),'bus_door_close':('Door/fdoor_cls_hit.wav',.6,100/50)}
+shot('custom_sound_03','bus_ramp_down','Ramp_open.wav',2,'','RampDown',9)
+shot('custom_sound_04','bus_ramp_stowed','Ramp_close.wav',2,'','RampStowed',9)
 # all 60 slots are in use, so the parking brake has one sound for inside and out, and the washer pump has the slot that saved
 loop('custom_sound_05','bus_washer','Wiper_Washer_loop.wav',2,'','Washer','')
 shot('custom_instrument_sound_01','bus_handbrake_on','Handbrake_on.wav',1,'','ParkOn2',9)
@@ -76,14 +78,17 @@ shot('custom_instrument_sound_07','bus_indicator','indicator_on.wav',.6,'Inside'
 shot('custom_instrument_sound_08','bus_ignition','Ignition.wav',1.5,'Inside','PowerOn',10)
 shot('custom_sound_06','bus_air_release','Air_Release_ext.wav',.7,'Outside','AirOff',9)
 def place(f):
-  for key,node,near in(('horn','SND_FRONT',12),('wipers','SND_FRONT',3),('washer','SND_FRONT',3),('kneel','SND_KNEEL',5),('cab_door','SND_LEVER',4),('window','SND_LEVER',2),('engine','SND_ENGINE',6),('starter','SND_ENGINE',6),('retarder','SND_ENGINE',8),('idle_in_gear','SND_ENGINE',8),('reversing','SND_REAR',12),('air','SND_AIR',8),('road','SND_TYRES',10),('door','SND_DOOR',5),('handbrake_on_out','SND_AIR',8),('handbrake','SND_LEVER',2)):
+  for key,node,near in(('ramp','SND_DOOR',5),('horn','SND_FRONT',12),('wipers','SND_FRONT',3),('washer','SND_FRONT',3),('kneel','SND_KNEEL',5),('cab_door','SND_LEVER',4),('window','SND_LEVER',2),('engine','SND_ENGINE',6),('starter','SND_ENGINE',6),('retarder','SND_ENGINE',8),('idle_in_gear','SND_ENGINE',8),('reversing','SND_REAR',12),('air','SND_AIR',8),('road','SND_TYRES',10),('door','SND_DOOR',5),('handbrake_on_out','SND_AIR',8),('handbrake','SND_LEVER',2)):
     if key in f: return node,near
   return 'SND_DASH',2
 def convert(out):
   os.makedirs(out,exist_ok=True)
   for r in LOOPS+SHOTS:
     trim=['-t',str(r[6])] if r in SHOTS else []
-    subprocess.run(['ffmpeg','-v','error','-y','-i',SRC+r[2],'-af',f'volume={r[3]},alimiter=limit=0.97:level=false','-ac','1','-ar','44100','-c:a','pcm_s16le','-map_metadata','-1',*trim,out+r[1]+'.wav'],check=True)
+    how=['-af',f'volume={r[3]},alimiter=limit=0.97:level=false']
+    if r[1] in THUD:
+      f2,g2,at=THUD[r[1]];how=['-i',SRC+f2,'-filter_complex',f'[0:a]aformat=channel_layouts=mono,aresample=44100,volume={r[3]}[a];[1:a]aformat=channel_layouts=mono,aresample=44100,volume={g2},adelay={round(at*1000)}[b];[a][b]amix=2:duration=longest:normalize=0,alimiter=limit=0.97:level=false']
+    subprocess.run(['ffmpeg','-v','error','-y','-i',SRC+r[2],*how,'-ac','1','-ar','44100','-c:a','pcm_s16le','-map_metadata','-1',*trim,out+r[1]+'.wav'],check=True)
 def xml():
   o='<?xml version="1.0" encoding="utf-8"?>\n<SoundInfo Version="0.1">\n\t<SimVarSounds>\n'
   for kind,rows in(('loop',LOOPS),('shot',SHOTS)):
@@ -98,7 +103,7 @@ def triggers(blink):
   sw=lambda c:(c,['SwitchOn'],['SwitchOff'])
   WATCH=[(ENG,['EngineOn'],['EngineOff']),(BAT,['PowerOn'],[]),
    ('(L:BUS_DoorTarget, bool) (L:BUS_DoorPos, number) 0 > and',['DoorOpen'],[]),('(L:BUS_DoorTarget, bool) ! (L:BUS_DoorPos, number) 0 > and',['DoorClose'],[]),
-   ('(L:BUS_DoorPos, number) 99 >',['DoorOpened'],[]),('(L:BUS_DoorPos, number) 1 <',['DoorClosed'],[]),
+   ('(L:BUS_RampPos, number) 1 >=',['RampDown'],[]),('(L:BUS_RampPos, number) 0 <=',['RampStowed'],[]),
    ('(A:BRAKE PARKING POSITION, bool)',['ParkOn2'],['ParkOff']),('(L:BUS_Selector, number) 1 ==',['GearButton'],[]),('(L:BUS_Selector, number) 2 ==',['GearButton'],[]),('(L:BUS_Selector, number) 0 ==',['GearNeutral'],[]),
    sw('(L:BUS_LightMode, number) 0 >'),sw('(L:BUS_LightMode, number) 1 >'),sw('(L:BUS_Fog, bool)'),sw('(L:BUS_LightCab, bool)'),sw('(L:BUS_LightLower, bool)'),sw('(L:BUS_Hazard, bool)'),('(L:BUS_Signal, number) 0 >',['StalkOn'],['StalkOff']),('(L:BUS_Main, bool) (L:BUS_FlashT, number) 0 > or',['StalkOn'],['StalkOff']),sw('(L:BUS_KneelBtn, number) 0 == !'),('(L:BUS_KneelMove, number) 0 <',['KneelDownStart'],['KneelDownEnd']),('(L:BUS_KneelMove, number) 0 >',['KneelUpStart'],['KneelUpEnd']),(blink,['Tick'],[]),('(L:BUS_CabDoor, bool)',['CabOpen'],['CabClose']),('(L:BUS_WipeN, bool)',['Wipe'],['Wipe']),('(L:BUS_Key, bool)',['PanelKey'],['PanelKey']),('(L:BUS_Sent, bool)',['SignChange'],['SignChange']),('(L:BUS_Compressor, bool)',[],['AirOff'])]
   names=list(dict.fromkeys(n for _,a,b in WATCH for n in a+b))

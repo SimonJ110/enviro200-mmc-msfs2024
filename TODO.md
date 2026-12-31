@@ -38,9 +38,9 @@
 - [x] Master switch turns everything off, and the compressor only fills the tanks with the engine running
 
 ## Later
-- [ ] More sounds: turbo, brake squeal, ramp, stop bell
+- [ ] More sounds: turbo, brake squeal, stop bell
 - [x] Horn (middle of the steering wheel), wipers and washer (bottom of the windscreen)
-- [ ] Wheelchair ramp control
+- [ ] Wheelchair ramp: click to fold out and in, on foot or from the cab, meets the road at any ride height (built, to confirm in the sim)
 - [ ] Rain cleared from the windscreen by the wipers, and visible washer spray
 - [ ] Driver's screen and ticket machine screen
 - [ ] Next-stop bells, reversing camera

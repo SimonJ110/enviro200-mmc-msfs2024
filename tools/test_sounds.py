@@ -141,3 +141,45 @@ for m,n in((1,'intermittent'),(2,'slow'),(3,'fast')):
 S=fresh();S['L:BUS_WiperMode']=2.;wrun(S,1);S['A:ELECTRICAL MASTER BATTERY:1']=0.;a=wrun(S,.1)[-1];assert wrun(S,2)[-1]==a and a[0]>0;print(f'one wipe takes {one:.1f} s; power off stops them where they are')
 S=fresh();wev(S,'LeftSingle');o=wrun(S,2);p_=S['L:BUS_SndWasher'];wev(S,'LeftRelease');o+=wrun(S,15);k=count([(0,0,0)]+o);assert p_ and not S['L:BUS_SndWasher'] and o[-1][:2]==(0,0) and 2<=k<=4,k;print(f'washer held 2 s: pump sounds while held, {k} wipes in all, then parks')
 S=fresh();wev(S,'LeftSingle');wrun(S,14);assert not S['L:BUS_SndWasher'];print('washer: release missed, stops by itself')
+# ---- wheelchair ramp: refuses unless parked with doors open, then its outer edge must meet the road however the bus is sitting.
+# The road height here comes from the wheel positions and the model's own ramp shape, not from the formula being tested.
+ext_=open(C+'/model/BUS_E200MMC.xml').read();ctl=[e.text for e in next(c for c in ET.parse(C+'/model/BUS_E200MMC.xml').iter('Component') if c.get('ID')=='BUS_Controls').iter('UPDATE_CODE')];T0,T1=tok(ctl[0]),tok(ctl[1])
+LIPS=((0,0),(.073,.001),(.651,.034),(.656,.018),(.656,.034))      # inward from the hinge, up, folded: from the model
+def event(S,node,ev):
+  m=re.search(r'<NODE_ID>'+node+r'</NODE_ID>.*?<CALLBACKCODE_DEFAULT_IM>(.*?)</CALLBACKCODE_DEFAULT_IM>',ext_,re.S).group(1);m=html.unescape(m)
+  for e in('LeftSingle','WheelUp','WheelDown'): m=m.replace(f"(M:Event) '{e}' scmi 0 ==",'1' if e==ev else '0')
+  e=run(tok(m),S);assert not e,e
+def tick(S,secs,fps=60):
+  S.pop('>K:PARKING_BRAKE_SET',None)
+  for _ in range(round(secs*fps)):
+    S['E:SIMULATION TIME']+=1/fps;assert not run(T1,S)
+    if S.pop('K:PARKING_BRAKE_SET',0): S['A:BRAKE PARKING POSITION']=1.;S['held']=S.get('held',0)+1
+def sit(S,fl,fr,rl,rr):
+  for i,c in enumerate((fl,fr,rl,rr)): S[f'A:CONTACT POINT COMPRESSION:{i}']=float(c)
+def gap(S):    # height of the lowest part of the ramp above the road, mm
+  a=math.radians(S['L:BUS_RampTurn']*SU.RAMP_TURN/100);c=[S[f'A:CONTACT POINT COMPRESSION:{i}'] for i in range(4)];best=9
+  for u_,v_ in LIPS:
+    x=1.243-(u_*math.cos(a)-v_*math.sin(a));z=.397+u_*math.sin(a)+v_*math.cos(a)
+    f=c[1]+(c[0]-c[1])*(x+1.084)/2.168;r=c[3]+(c[2]-c[3])*(x+.941)/1.882;comp=r+(f-r)*(4.081+3.705169)/(2.762766+3.705169)
+    best=min(best,z-SU.WHEEL_EXTENDED-comp/100*SU.TRAVEL)
+  return best*1000
+import math
+def parked(**k):
+  S={'E:SIMULATION TIME':100.,'A:BRAKE PARKING POSITION':1.,'A:ELECTRICAL MASTER BATTERY:1':1.,'E:IS AVATAR':1.};run(T0,S);e_=SU.EMPTY/SU.TRAVEL*100;sit(S,e_,e_,e_,e_);S.update(k);tick(S,3);return S
+S=parked();event(S,'HIT_ramp','LeftSingle');tick(S,3);assert S['L:BUS_RampPos']==0;print('ramp: doors shut, stays folded')
+S=parked(**{'L:BUS_DoorTarget':1.,'A:BRAKE PARKING POSITION':0.});event(S,'HIT_ramp','LeftSingle');tick(S,3);assert S['L:BUS_RampPos']==0;print('ramp: parking brake off, stays folded')
+for fps in(60,20):
+  S=parked(**{'L:BUS_DoorTarget':1.});event(S,'HIT_ramp','LeftSingle');event(S,'HIT_ramp','LeftSingle');event(S,'ramp_115','LeftSingle');tick(S,4,fps);assert S['L:BUS_RampPos']>=1;print(f'ramp out at {fps} fps, one click counted once')
+E0=SU.EMPTY/SU.TRAVEL*100
+for n_,c in(('empty, standing up',(E0,)*4),('empty, kneeling',(E0+44.4,E0+44.4,E0-6,E0-6)),('full',(66.7,)*4),('full, kneeling',(97,97,62,62)),('leaning to the kerb',(E0+8,E0-8,E0+8,E0-8)),('kneeling, leaning away',(80,90,35,45))):
+  S2=parked(**{'L:BUS_DoorTarget':1.});sit(S2,*c);tick(S2,1);event(S2,'HIT_ramp','LeftSingle');tick(S2,5);sl=S2['L:BUS_RampTurn']*SU.RAMP_TURN/100-180;print(f'  {n_}: edge {gap(S2):+.1f} mm from the road, {sl:.0f} degrees down');assert abs(gap(S2))<3
+worst=0                                                                # kneel with it out: follows all the way down
+for i in range(300):
+  q=min(i/300,1)*44.4;sit(S,E0+q,E0+q,E0,E0);tick(S,1/60);worst=max(worst,abs(gap(S)))
+print(f'kneeling with the ramp out: edge never more than {worst:.0f} mm from the road');assert worst<8
+for _ in range(6): event(S,'HIT_ramp','WheelUp')
+tick(S,2);print(f'wheel up six notches for a kerb: edge {gap(S):.0f} mm up');assert abs(gap(S)-120)<5
+S['L:BUS_DoorTarget']=0.;tick(S,2);assert S['L:BUS_DoorPos']==100
+S['A:BRAKE PARKING POSITION']=0.;tick(S,.1);assert S['A:BRAKE PARKING POSITION']==1;print('doors and parking brake: both held while it is out')
+event(S,'HIT_ramp','LeftSingle');tick(S,1);S['A:BRAKE PARKING POSITION']=0.;tick(S,.1);assert S['A:BRAKE PARKING POSITION']==1;tick(S,3);assert S['L:BUS_RampTurn']==0 and S['L:BUS_RampKerb']==0
+S['A:BRAKE PARKING POSITION']=0.;S['L:BUS_DoorTarget']=0.;tick(S,3);assert S['A:BRAKE PARKING POSITION']==0 and S['L:BUS_DoorPos']==0;print('folded in again: doors shut and the brake comes off')
