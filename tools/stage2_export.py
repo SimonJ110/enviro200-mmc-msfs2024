@@ -124,6 +124,14 @@ for n,an_ in(('dashboard_needle_speed','needle_speed'),('dashboard_needle_revs',
   for fc in act.layers[0].strips[0].channelbags[0].fcurves:
     for k in fc.keyframe_points:k.interpolation='LINEAR'
   t=e.animation_data.nla_tracks.new();t.name=an_;t.strips.new(an_,0,act);e.animation_data.action=None;e.rotation_euler=(0,0,0)
+# ---- cab controls that turn: OMSI's own angle for each, 0-100% of the movement
+for n,an_ in(('dashboard_switch_lights','light_knob'),('dashboard_button_5','switch_cab_light'),('dashboard_button_7','switch_lower_saloon'),('dashboard_button_8','switch_upper_saloon'),('handbrake','parking_brake_lever')):
+  e=D[n].parent;f=e['omsi_factor']
+  for fr in range(0,101,10): e.rotation_euler=(-math.radians(f*fr/100),0,0);e.keyframe_insert('rotation_euler',frame=fr)
+  act=e.animation_data.action
+  for fc in act.layers[0].strips[0].channelbags[0].fcurves:
+    for k in fc.keyframe_points:k.interpolation='LINEAR'
+  t=e.animation_data.nla_tracks.new();t.name=an_;t.strips.new(an_,0,act);e.animation_data.action=None;e.rotation_euler=(0,0,0)
 # ---- suspension: wheels move with the spring compression MSFS reports (0-100% of travel)
 import suspension as SU
 for var,an_ in(('Axle_Suspension_0_L','susp_front_left'),('Axle_Suspension_0_R','susp_front_right'),('Axle_Suspension_1_L','susp_rear_left'),('Axle_Suspension_1_R','susp_rear_right')):
@@ -135,7 +143,7 @@ for var,an_ in(('Axle_Suspension_0_L','susp_front_left'),('Axle_Suspension_0_R',
   t=e.animation_data.nla_tracks.new();t.name=an_;t.strips.new(an_,0,act);e.animation_data.action=None
 # ---- front lamps: OMSI draws these as light flares with no geometry, so each gets a glowing lens just in front of the glass.
 # Positions and colours are from e200mmc_115.cfg. Forward is -Y and the bus's right is -X here.
-def lens(name,var,x,y,z,r,rgb,scale):
+def lens(name,var,x,y,z,r,rgb,scale,down=False):
   n=24;v=[(-x,-y,z)];f=[]
   for ring in range(1,4):
     for i in range(n): a=2*math.pi*i/n;v.append((-x+r*ring/3*math.cos(a),-y,z+r*ring/3*math.sin(a)))
@@ -152,7 +160,12 @@ def lens(name,var,x,y,z,r,rgb,scale):
     img.save(TX+f'lamp_{var}.png');t=bpy.data.images.load(TX+f'lamp_{var}.png')
     mt=bpy.data.materials.new('lamp_'+var);mt.use_nodes=True;mt['omsi_light_var']=var;used.add(mt)
     setp(mt,material_type='msfs_standard',base_color_factor=(.02,.02,.02,1),emissive_texture=t,emissive_factor=(1,1,1),emissive_scale=scale,roughness_factor=.4,metallic_factor=0)
-  me.materials.append(mt);o=bpy.data.objects.new(name,me);C['Bus shared'].objects.link(o);kind[name]='ext'
+  if down:   # ceiling lamp: turn the disc to face the floor
+    for q in me.vertices: q.co=(q.co.x,-y+(q.co.z-z),z)
+    me.flip_normals()
+    if me.polygons[0].normal.z>0: me.flip_normals()
+  me.materials.append(mt);o=bpy.data.objects.new(name,me);C['Bus shared'].objects.link(o);kind[name]='int' if down else 'ext'
+for i,(x,y,z) in enumerate(((.619543,4.18102,2.71879),(.069492,4.47553,2.38076))): lens(f'cab_light_glow_{i}','did_cab-light',x,y,z-.004,.03,(240,240,255),3,True)
 for side,sg in(('left',-1),('right',1)):
   lens('ext_lights_front_dipped_'+side,'front_dipped',sg*1.0754,5.194,.984,.043,(224,251,255),5)
   lens('ext_lights_front_side_'+side,'front_side',sg*1.0754,5.1935,.984,.043,(239,199,140),1)
