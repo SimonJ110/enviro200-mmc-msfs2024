@@ -27,6 +27,8 @@ def rpmvol(pts):
   if below: p=[(0,loud(.88))]+p               # idle recording also covers starting and stopping
   return curve('Volume',DIM_RPM,p)
 LOOPS=[];SHOTS=[]                             # slot, file, source, gain, view, trigger, curves
+# places on the bus: right, height above road, forward (metres)
+PLACES={'SND_ENGINE':(0,.842,-5.76),'SND_REAR':(.68,.965,-6.04),'SND_AIR':(.75,.52,-1.7),'SND_TYRES':(0,.3,0),'SND_DOOR':(-.96,1.4,4.09),'SND_DASH':(.73,1.6,4.94),'SND_LEVER':(1.1,1.4,4.4)}
 def loop(*a): LOOPS.append(a)
 def shot(*a): SHOTS.append(a)                 # slot, file, source, gain, view, trigger name, longest (s)
 work=curve('Volume',DIM_LOAD,((0,64),(100,100)))
@@ -34,9 +36,9 @@ for i,(b,p) in enumerate(BANDS,1):
   loop(f'custom_ground_sound_{i:02d}',f'bus_engine_in_{b}',f'{E}interior/Cummins_ISB4@{b}.wav',1.2,'Inside','Engine',rpmpitch(b)+rpmvol(p)+work)
   loop(f'custom_misc_sound_{i:02d}',f'bus_engine_out_{b}',f'{E}exterior/Cummins_ISB4@{b}.wav',1,'Outside','Engine',rpmpitch(b)+rpmvol(p))
 for i,(b,p) in enumerate(LOAD,9): loop(f'custom_ground_sound_{i:02d}',f'bus_engine_load_{b}',f'{E}interior/Cummins_ISB_load@{b}.wav',1,'Inside','Engine',rpmpitch(b)+rpmvol(p)+curve('Volume',DIM_LOAD,((0,0),(25,60),(50,100),(100,100))))
-for i,(n,v,p) in enumerate(RETARD,1): loop(f'custom_rain_sound_{i:02d}',f'bus_retarder_{n}',f'Voith/retarder-{n}.wav',2,'','Retarder',curve('Pitch',DIM_SPEED,((v*.5,.5),(v,1),(v*2,2)))+curve('Volume',DIM_SPEED,[(a,loud(g)) for a,g in p]))
-loop('custom_rain_sound_06','bus_road','Road_Noise.wav',2,'','Rolling',curve('Pitch',DIM_SPEED,((8,.1),(40,.5),(80,1),(100,1.25)))+curve('Volume',DIM_SPEED,[(v,loud(v/80)) for v in(0,10,20,40,60,80)]))
-loop('custom_rain_sound_07','bus_reversing','Reverse_beeper.wav',1,'','Reversing','')
+for i,(n,v,p) in enumerate(RETARD,1): loop(f'custom_rain_sound_{i:02d}',f'bus_retarder_{n}',f'Voith/retarder-{n}.wav',4,'','Retarder',curve('Pitch',DIM_SPEED,((v*.5,.5),(v,1),(v*2,2)))+curve('Volume',DIM_SPEED,[(a,loud(g)) for a,g in p]))
+loop('custom_rain_sound_06','bus_road','Road_Noise.wav',5,'','Rolling',curve('Pitch',DIM_SPEED,((8,.1),(40,.5),(80,1),(100,1.25)))+curve('Volume',DIM_SPEED,[(v,loud(g)) for v,g in((0,0),(5,.12),(15,.3),(30,.55),(50,.8),(80,1))]))
+loop('custom_rain_sound_07','bus_reversing','Reverse_beeper.wav',4,'','Reversing','')
 loop('custom_misc_sound_09','bus_starter',E+'exterior/Cummins_ISB4_on_2.wav',3,'','Starter','')
 shot('custom_misc_sound_10','bus_engine_fires',E+'exterior/Cummins_ISB4_on_3.wav',1.6,'','EngineOn',9)
 shot('custom_misc_sound_11','bus_engine_stops_out',E+'exterior/Cummins_ISB4_off.wav',2,'Outside','EngineOff',9)
@@ -52,8 +54,13 @@ shot('custom_instrument_sound_03','bus_gear_button','Gear_Selector.wav',.9,'Insi
 shot('custom_instrument_sound_04','bus_gear_neutral','Gear_Selector_N.wav',.9,'Inside','GearNeutral',9)
 shot('custom_instrument_sound_05','bus_switch_on','dashboard_switch_on.wav',1.5,'Inside','SwitchOn',9)
 shot('custom_instrument_sound_06','bus_switch_off','dashboard_switch_off.wav',1.8,'Inside','SwitchOff',9)
-shot('custom_instrument_sound_07','bus_indicator','indicator_on.wav',.6,'Inside','Tick',.7)
+shot('custom_instrument_sound_07','bus_indicator','indicator_on.wav',.6,'Inside','Tick',.67)
 shot('custom_instrument_sound_08','bus_ignition','Ignition.wav',1.5,'Inside','PowerOn',10)
+shot('custom_sound_06','bus_air_release','Air_Release_ext.wav',.7,'Outside','AirOff',9)
+def place(f):
+  for key,node,near in(('engine','SND_ENGINE',6),('starter','SND_ENGINE',6),('retarder','SND_ENGINE',8),('reversing','SND_REAR',12),('air','SND_AIR',8),('road','SND_TYRES',10),('door','SND_DOOR',5),('handbrake_on_out','SND_AIR',8),('handbrake','SND_LEVER',2)):
+    if key in f: return node,near
+  return 'SND_DASH',2
 def convert(out):
   os.makedirs(out,exist_ok=True)
   for r in LOOPS+SHOTS:
@@ -63,7 +70,7 @@ def xml():
   o='<?xml version="1.0" encoding="utf-8"?>\n<SoundInfo Version="0.1">\n\t<SimVarSounds>\n'
   for kind,rows in(('loop',LOOPS),('shot',SHOTS)):
     for r in rows:
-      view=f' ViewPoint="{r[4]}"' if r[4] else '';far=' FullScaleDistance="15"' if r[4]=='Outside' else ''
+      view=f' ViewPoint="{r[4]}"' if r[4] else '';node,near=place(r[1]);far=f' NodeName="{node}" FullScaleDistance="{near*2 if r[4]=="Outside" else near}"'
       o+=f'\t\t<Sound WwiseData="false" WwiseEvent="{r[0]}" FileName="{r[1]}"{view}{far} Continuous="{"true" if kind=="loop" else "false"}" LocalVar="BUS_Snd{r[5]}" Units="number" Index="0">\n'
       o+='\t\t\t<Range LowerBound="0.5"/>\n'+(r[6] if kind=='loop' else '')+'\t\t</Sound>\n'
   return o+'\t</SimVarSounds>\n</SoundInfo>\n'
@@ -75,14 +82,14 @@ def triggers(blink):
    ('(L:BUS_DoorTarget, bool) (L:BUS_DoorPos, number) 0 > and',['DoorOpen'],[]),('(L:BUS_DoorTarget, bool) ! (L:BUS_DoorPos, number) 0 > and',['DoorClose'],[]),
    ('(L:BUS_DoorPos, number) 99 >',['DoorOpened'],[]),('(L:BUS_DoorPos, number) 1 <',['DoorClosed'],[]),
    ('(A:BRAKE PARKING POSITION, bool)',['ParkOn','ParkOn2'],['ParkOff']),('(L:BUS_Selector, number) 1 ==',['GearButton'],[]),('(L:BUS_Selector, number) 2 ==',['GearButton'],[]),('(L:BUS_Selector, number) 0 ==',['GearNeutral'],[]),
-   sw('(L:BUS_LightMode, number) 0 >'),sw('(L:BUS_LightMode, number) 1 >'),sw('(L:BUS_Fog, bool)'),sw('(L:BUS_LightCab, bool)'),sw('(L:BUS_LightLower, bool)'),sw('(L:BUS_Hazard, bool)'),(blink,['Tick'],[])]
+   sw('(L:BUS_LightMode, number) 0 >'),sw('(L:BUS_LightMode, number) 1 >'),sw('(L:BUS_Fog, bool)'),sw('(L:BUS_LightCab, bool)'),sw('(L:BUS_LightLower, bool)'),sw('(L:BUS_Hazard, bool)'),(blink,['Tick'],[]),('(L:BUS_Compressor, bool)',[],['AirOff'])]
   names=list(dict.fromkeys(n for _,a,b in WATCH for n in a+b))
   first='0 (>L:BUS_SndReady, number) '+' '.join(f'0 (>L:BUS_Snd{n}, number)' for n in names+['Engine','Retarder','Rolling','Reversing','Starter'])+' '+' '.join(f'-1 (>L:BUS_Dim{d}, number)' for d in(DIM_RPM,DIM_LOAD,DIM_SPEED))
-  run=['(L:BUS_SndReady, number) 1 + 20 min (>L:BUS_SndReady, number)']          # nothing clicks while the bus is loading
+  run=['(L:BUS_SndReady, number) 1 + 60 min (>L:BUS_SndReady, number)']          # nothing clicks while the bus is loading
   run+=[f'(L:BUS_Snd{n}, number) 1 - 0 max (>L:BUS_Snd{n}, number)' for n in names]
   for i,(c,up,down) in enumerate(WATCH):
-    on=' '.join(f'4 (>L:BUS_Snd{n}, number)' for n in up);off=' '.join(f'4 (>L:BUS_Snd{n}, number)' for n in down)
-    fire=f'(L:BUS_SndReady, number) 20 == if{{ {c} if{{ {on} }}'+(f' els{{ {off} }}' if off else '')+' }'
+    on=' '.join(f'6 (>L:BUS_Snd{n}, number)' for n in up);off=' '.join(f'6 (>L:BUS_Snd{n}, number)' for n in down)
+    fire=f'(L:BUS_SndReady, number) 60 == if{{ {c} if{{ {on} }}'+(f' els{{ {off} }}' if off else '')+' }'
     run.append(f'{c} (L:BUS_SndWas{i}, bool) == ! if{{ {c} (>L:BUS_SndWas{i}, bool) {fire} }}')
   run+=['(L:BUS_RPM, number) 250 > (>L:BUS_SndEngine, number)',f'(A:GENERAL ENG STARTER:1, bool) {ENG} ! and (>L:BUS_SndStarter, number)',
    f'(L:BUS_Selector, number) 2 == {BAT} and (>L:BUS_SndReversing, number)','(L:BUS_v, number) abs 1 > (>L:BUS_SndRolling, number)',

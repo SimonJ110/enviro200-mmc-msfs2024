@@ -6,16 +6,16 @@ import paths,sounds,xml.etree.ElementTree as ET
 src=open(os.path.join(paths.REPO,'tools','check_package.py')).read()
 ns={};exec('import re,math\n'+src[src.index('def tok'):src.index('EVENTS=')],ns)
 run,tok=ns['run'],ns['tok']
-BLINK='(L:BUS_Hazard, bool) (L:BUS_Signal, number) 0 > or (E:SIMULATION TIME, second) 0.75 % 0.375 < and (A:ELECTRICAL MASTER BATTERY, bool) and'
+BLINK='(L:BUS_Blink, bool) (A:ELECTRICAL MASTER BATTERY, bool) and'
 first,code=sounds.triggers(BLINK);S={'A:BRAKE PARKING POSITION':1.,'L:BUS_DoorPos':0.};run(tok(first),S)
 steps=[(2,{}),(1,{'A:ELECTRICAL MASTER BATTERY':1.}),(1,{'A:GENERAL ENG STARTER:1':1.}),(1,{'A:GENERAL ENG STARTER:1':0.,'A:GENERAL ENG COMBUSTION:1':1.,'L:BUS_RPM':660.}),(1,{'L:BUS_LightMode':1.}),
- (1.5,{'L:BUS_DoorTarget':1.,'L:BUS_DoorPos':50.}),(.5,{'L:BUS_DoorPos':100.}),(1,{'L:BUS_DoorTarget':0.,'L:BUS_DoorPos':50.}),(.5,{'L:BUS_DoorPos':0.}),(2.2,{'L:BUS_Signal':2.}),(.5,{'L:BUS_Signal':0.}),
+ (1.5,{'L:BUS_DoorTarget':1.,'L:BUS_DoorPos':50.}),(.5,{'L:BUS_DoorPos':100.}),(1,{'L:BUS_DoorTarget':0.,'L:BUS_DoorPos':50.}),(.5,{'L:BUS_DoorPos':0.}),(.65,{'L:BUS_Blink':1.}),(.45,{'L:BUS_Blink':0.}),(.65,{'L:BUS_Blink':1.}),(.45,{'L:BUS_Blink':0.}),
  (1,{'L:BUS_Selector':1.,'L:BUS_Gear':3.}),(1,{'A:BRAKE PARKING POSITION':0.}),(1,{'L:BUS_v':10.,'L:BUS_RPM':1500.}),(1,{'A:BRAKE LEFT POSITION':.3}),(1,{'L:BUS_v':0.,'A:BRAKE LEFT POSITION':0.}),(1,{'A:BRAKE PARKING POSITION':1.}),(1,{'L:BUS_Selector':0.}),(1,{'A:GENERAL ENG COMBUSTION:1':0.,'L:BUS_RPM':0.})]
 t=0.;was={}
 for d,ch in steps:
   S.update(ch);heard=[]
-  for _ in range(round(d*20)):
-    t+=.05;S['E:SIMULATION TIME']=t;assert not run(tok(code),S)
+  for _ in range(round(d*60)):
+    t+=1/60;S['E:SIMULATION TIME']=t;assert not run(tok(code),S)
     for k,v in list(S.items()):
       if k.startswith('L:BUS_Snd') and 'Was' not in k and 'Ready' not in k:
         if v>.5 and not was.get(k): heard.append(k[9:])
@@ -37,3 +37,19 @@ for view in('in','out'):
     ts=np.arange(T*sr)/sr;ph=np.cumsum(np.interp(ts,np.arange(n)/200,pitch))%len(w);mix+=w[ph.astype(int)]*np.interp(ts,np.arange(n)/200,g)
   lv=[20*np.log10(np.sqrt((b**2).mean())+1e-9) for b in np.array_split(mix,40)];print(view,'loudness dB along the sweep',[round(x) for x in lv],'peak',round(abs(mix).max(),2))
   o=wave.open(paths.WORK+f'/preview_engine_{view}.wav','wb');o.setparams((1,2,sr,0,'NONE',''));o.writeframes((np.clip(mix*.6,-1,1)*32767).astype(np.int16).tobytes());o.close()
+
+# ---- the bus's own control script at good and poor frame rates: doors, indicators and air must take the same time
+C=next(os.path.join(d,'common') for d,x,_ in os.walk(paths.WORK+'/Enviro200MMC_Project/PackageSources') if 'common' in x)
+u=[e.text for e in next(c for c in ET.parse(C+'/model/BUS_E200MMC.xml').iter('Component') if c.get('ID')=='BUS_Controls').iter('UPDATE_CODE')]
+for fps in(60,30,12):
+  S={'E:SIMULATION TIME':100.,'A:BRAKE PARKING POSITION':1.,'A:ELECTRICAL MASTER BATTERY':1.};run(tok(u[0]),S);S['L:BUS_RPM']=660.;S['L:BUS_Signal']=1.;S['L:BUS_DoorTarget']=1.
+  opened=None;edges=[];last=0;beeps=[];lb=0;full=None
+  for i in range(fps*240):
+    S['E:SIMULATION TIME']+=1/fps;assert not run(tok(u[1]),S);now=S['E:SIMULATION TIME']-100
+    if opened is None and S['L:BUS_DoorPos']>=100: opened=now
+    if S['L:BUS_Blink']!=last: edges.append(now);last=S['L:BUS_Blink']
+    b=S['L:BUS_SndTick']>.5
+    if b and not lb: beeps.append(now)
+    lb=b
+    if full is None and not S['L:BUS_Compressor']: full=now
+  on=[e for e in edges[2::2]];print(f'{fps} fps: doors open in {opened:.2f} s, flash every {(on[-1]-on[0])/(len(on)-1):.3f} s, sound behind lamp by at most {max(min(abs(x-y) for y in edges) for x in beeps[2:]):.3f} s, air full after {full and round(full)} s at idle, tanks {S["L:BUS_Air1"]:.1f} {S["L:BUS_Air2"]:.1f}')

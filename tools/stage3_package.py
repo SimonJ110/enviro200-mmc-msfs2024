@@ -183,12 +183,12 @@ for t in sorted(used):
 w(C+'/texture/texture.cfg','[fltsim]\n')
 # ------------------------------------------------------------ behaviours
 esc=lambda c:c.replace('&','&amp;').replace('<','&lt;').replace('>','&gt;')
-BAT='(A:ELECTRICAL MASTER BATTERY, bool)';NAV='(L:BUS_LightMode, number) 0 >';BLINK='(E:SIMULATION TIME, second) 0.75 % 0.375 <'
+BAT='(A:ELECTRICAL MASTER BATTERY, bool)';NAV='(L:BUS_LightMode, number) 0 >';BLINK='(L:BUS_Blink, bool)'
 SIG=lambda s:f'(L:BUS_Hazard, bool) (L:BUS_Signal, number) {s} == or {BLINK} and {BAT} and'
 IGN='(A:GENERAL ENG COMBUSTION:1, bool)'
 # Running lights: full on their own, dimmer with the side lights, nearly out on the side that is indicating (as OMSI)
 DRL=lambda s:f'{IGN} {BAT} and (L:BUS_Hazard, bool) (L:BUS_Signal, number) {s} == or if{{ 0.1 }} els{{ {NAV} if{{ 0.4 }} els{{ 1 }} }} *'
-LAMP={'lights_nebelschluss':f'(L:BUS_Fog, bool) {BAT} and','lights_stand':f'{NAV} {BAT} and','lights_rueck':f'{NAV} {BAT} and','lights_abbl':f'(L:BUS_LightMode, number) 2 == {BAT} and','lights_fern':f'(A:LIGHT LANDING, bool) {BAT} and',
+LAMP={'did_display_lowair':f'(L:BUS_Air1, number) 5.5 < (L:BUS_Air2, number) 5.5 < or {BAT} and','lights_nebelschluss':f'(L:BUS_Fog, bool) {BAT} and','lights_stand':f'{NAV} {BAT} and','lights_rueck':f'{NAV} {BAT} and','lights_abbl':f'(L:BUS_LightMode, number) 2 == {BAT} and','lights_fern':f'(A:LIGHT LANDING, bool) {BAT} and',
  'lights_blinker_l':SIG(1),'lights_blinker_r':SIG(2),'lights_warnblinkgeber':f'(L:BUS_Hazard, bool) {BLINK} and {BAT} and',
  'lights_brems':f'(A:BRAKE LEFT POSITION, position) (A:BRAKE RIGHT POSITION, position) max 0.05 > {BAT} and','lights_rueckfahr':f'(L:BUS_Selector, number) 2 == {BAT} and',
  'DRL_l_full':DRL(1),'DRL_r_full':DRL(2),'front_dipped':f'(L:BUS_LightMode, number) 2 == {BAT} and','front_main':f'(A:LIGHT LANDING, bool) {BAT} and','front_side':f'(L:BUS_LightMode, number) 1 == {BAT} and','front_marker':f'{NAV} {BAT} and','lights_beleuchtung_unterdeck':f'(L:BUS_LightLower, bool) {BAT} and','lights_beleuchtung_oberdeck':f'(L:BUS_LightLower, bool) {BAT} and','did_cab-light':f'(L:BUS_LightCab, bool) {BAT} and','cab_lamp':f'(L:BUS_LightCab, bool) (L:BUS_DoorLight, bool) or {BAT} and','door_lamp':f'(L:BUS_DoorLight, bool) {BAT} and',
@@ -240,6 +240,8 @@ CONTROLS='''\t\t<Component ID="BUS_Controls">
 				<UPDATE_ONCE>True</UPDATE_ONCE>
 				<UPDATE_CODE>
 					0 (&gt;L:BUS_DoorTarget, bool) 0 (&gt;L:BUS_DoorPos, number) 0 (&gt;L:BUS_Hazard, bool) 0 (&gt;L:BUS_Signal, number) 0 (&gt;L:BUS_Destination, number)
+					(E:SIMULATION TIME, second) (&gt;L:BUS_LastT, number) 0 (&gt;L:BUS_BlinkT, number) 0 (&gt;L:BUS_Blink, bool)
+					@AIRSTART@
 					0 (&gt;L:BUS_LightMode, number) 0 (&gt;L:BUS_LastBeam, bool) 0 (&gt;L:BUS_LastTaxi, bool) 0 (&gt;L:BUS_Fog, bool) -1 (&gt;L:BUS_LastInside1, number) -1 (&gt;L:BUS_LastInside2, number) -1 (&gt;L:BUS_LastInside3, number) 0 (&gt;L:BUS_DoorLightT, number) 0 (&gt;L:BUS_DoorLight, bool) 0 (&gt;L:BUS_LightCab, bool) 0 (&gt;L:BUS_LightLower, bool)
 					0 (&gt;L:BUS_SweepT, number) 0 (&gt;L:BUS_Sweep, number) (A:ELECTRICAL MASTER BATTERY, bool) (&gt;L:BUS_LastBattery, bool)
 					(A:FLAPS HANDLE INDEX, number) (&gt;L:BUS_LastFlaps, number)
@@ -247,14 +249,20 @@ CONTROLS='''\t\t<Component ID="BUS_Controls">
 				</UPDATE_CODE>
 			</UseTemplate>
 			<UseTemplate Name="ASOBO_GT_Update">
-				<FREQUENCY>30</FREQUENCY>
+				<FREQUENCY>60</FREQUENCY>
 				<UPDATE_CODE>
-					(L:BUS_SweepT, number) 0.0333 - 0 max (&gt;L:BUS_SweepT, number)
+					(E:SIMULATION TIME, second) (L:BUS_LastT, number) - 0 max 0.25 min (&gt;L:BUS_cdt, number)
+					(E:SIMULATION TIME, second) (&gt;L:BUS_LastT, number)
+					(L:BUS_Hazard, bool) (L:BUS_Signal, number) 0 &gt; or if{
+						(L:BUS_BlinkT, number) (L:BUS_cdt, number) + 1.1 % (&gt;L:BUS_BlinkT, number)
+						(L:BUS_BlinkT, number) 0.65 &lt; (&gt;L:BUS_Blink, bool)
+					} els{ 0 (&gt;L:BUS_BlinkT, number) 0 (&gt;L:BUS_Blink, bool) }
+@AIR@					(L:BUS_SweepT, number) (L:BUS_cdt, number) - 0 max (&gt;L:BUS_SweepT, number)
 					(A:ELECTRICAL MASTER BATTERY, bool) (L:BUS_LastBattery, bool) ! and if{ 2.4 (&gt;L:BUS_SweepT, number) }
 					(A:ELECTRICAL MASTER BATTERY, bool) (&gt;L:BUS_LastBattery, bool)
 					1 (L:BUS_SweepT, number) 1.2 - abs 1.2 / - 0 max 100 * (&gt;L:BUS_Sweep, number)
 					(L:BUS_LightMode, number) 0 == if{ 0 (&gt;L:BUS_Fog, bool) }
-					(L:BUS_DoorPos, number) 0 &gt; if{ 2 (&gt;L:BUS_DoorLightT, number) } els{ (L:BUS_DoorLightT, number) 0.0333 - 0 max (&gt;L:BUS_DoorLightT, number) }
+					(L:BUS_DoorPos, number) 0 &gt; if{ 2 (&gt;L:BUS_DoorLightT, number) } els{ (L:BUS_DoorLightT, number) (L:BUS_cdt, number) - 0 max (&gt;L:BUS_DoorLightT, number) }
 					(L:BUS_DoorLightT, number) 0 &gt; (L:BUS_LightMode, number) 0 &gt; and (&gt;L:BUS_DoorLight, bool)
 @INSIDE@					(L:BUS_LightMode, number) 2 == (L:BUS_LastBeam, bool) == ! if{
 						(L:BUS_LightMode, number) 2 == (&gt;L:BUS_LastBeam, bool)
@@ -274,9 +282,9 @@ CONTROLS='''\t\t<Component ID="BUS_Controls">
 						(L:BUS_LastSpoiler, bool) (&gt;L:BUS_DoorTarget, bool)
 					}
 					(L:BUS_DoorTarget, bool) (A:VELOCITY BODY Z, meters per second) abs 1 &lt; and if{
-						(L:BUS_DoorPos, number) 1.7 + 100 min (&gt;L:BUS_DoorPos, number)
+						(L:BUS_DoorPos, number) (L:BUS_cdt, number) 47 * + 100 min (&gt;L:BUS_DoorPos, number)
 					}
-					(L:BUS_DoorTarget, bool) ! if{ (L:BUS_DoorPos, number) 1.7 - 0 max (&gt;L:BUS_DoorPos, number) }
+					(L:BUS_DoorTarget, bool) ! if{ (L:BUS_DoorPos, number) (L:BUS_cdt, number) 50 * - 0 max (&gt;L:BUS_DoorPos, number) }
 				</UPDATE_CODE>
 			</UseTemplate>
 		</Component>
@@ -288,26 +296,44 @@ CONTROLS=CONTROLS.replace('@INSIDE@',''.join(f'''\t\t\t\t\t{code} (L:BUS_LastIns
 						1 (L:BUS_LastInside{i}, number) (&gt;K:2:{GROUPS[i][1]}_LIGHTS_SET)
 					}}
 ''' for i,code in((1,'(L:BUS_LightCab, bool) (L:BUS_DoorLight, bool) or'),(2,'(L:BUS_DoorLight, bool)'),(3,'(L:BUS_LightLower, bool)'))))
+# ------------------------------------------------------------ air system: two tanks, in bar
+# Compressor output and tank size are OMSI's: 0.45 g of air per engine turn into 160 litres. The amounts used are estimates.
+AIR_START='''9.2 6.2 (A:GENERAL ENG COMBUSTION:1, bool) ? (>L:BUS_Air1, number) (L:BUS_Air1, number) 0.2 - (>L:BUS_Air2, number) 1 (>L:BUS_Compressor, bool)
+					(A:BRAKE PARKING POSITION, bool) (>L:BUS_AirPark, bool) 0 (>L:BUS_AirBrake, number) 0 (>L:BUS_AirDoor, bool)'''
+AIR='''(L:BUS_Air1, number) 9.5 > (L:BUS_Air2, number) 9.5 > and if{ 0 (>L:BUS_Compressor, bool) }
+					(L:BUS_Air1, number) 8 < (L:BUS_Air2, number) 8 < or if{ 1 (>L:BUS_Compressor, bool) }
+					(L:BUS_Compressor, bool) if{
+						(L:BUS_RPM, number) 60 / 0.00236 * (L:BUS_cdt, number) * (>L:BUS_AirIn, number)
+						(L:BUS_Air1, number) (L:BUS_AirIn, number) + 9.6 min (>L:BUS_Air1, number) (L:BUS_Air2, number) (L:BUS_AirIn, number) + 9.6 min (>L:BUS_Air2, number)
+					}
+					(A:BRAKE LEFT POSITION, position) (A:BRAKE RIGHT POSITION, position) max (>L:BUS_AirPedal, number)
+					(L:BUS_AirPedal, number) (L:BUS_AirBrake, number) - 0 max 0.25 * (>L:BUS_AirUse, number)
+					(L:BUS_AirPedal, number) (>L:BUS_AirBrake, number)
+					(L:BUS_DoorTarget, bool) (L:BUS_AirDoor, bool) == ! if{ (L:BUS_DoorTarget, bool) (>L:BUS_AirDoor, bool) (L:BUS_Air2, number) 0.15 - (>L:BUS_Air2, number) }
+					(A:BRAKE PARKING POSITION, bool) (L:BUS_AirPark, bool) == ! if{
+						(A:BRAKE PARKING POSITION, bool) (>L:BUS_AirPark, bool)
+						(L:BUS_AirPark, bool) ! if{ (L:BUS_Air1, number) 0.2 - (>L:BUS_Air1, number) }
+					}
+					(L:BUS_Air1, number) (L:BUS_AirUse, number) - (L:BUS_cdt, number) 0.0004 * - 0 max (>L:BUS_Air1, number)
+					(L:BUS_Air2, number) (L:BUS_AirUse, number) - (L:BUS_cdt, number) 0.0006 * - 0 max (>L:BUS_Air2, number)
+'''
+CONTROLS=CONTROLS.replace('@AIRSTART@',esc(AIR_START)).replace('@AIR@','\t\t\t\t\t'+esc(AIR))
 # ------------------------------------------------------------ sounds
 import sounds
 if not os.path.exists(paths.SOUNDS+'bus_road.wav') or os.path.getmtime(paths.SOUNDS+'bus_road.wav')<os.path.getmtime(sounds.__file__): sounds.convert(paths.SOUNDS)
 os.makedirs(C+'/sound',exist_ok=True)
 for f in os.listdir(paths.SOUNDS): shutil.copy(paths.SOUNDS+f,C+'/sound/'+f)
 w(C+'/sound/sound.xml',sounds.xml())
-first,run=sounds.triggers(f'(L:BUS_Hazard, bool) (L:BUS_Signal, number) 0 > or {BLINK} and {BAT} and')
-CONTROLS+=f'''\t\t<Component ID="BUS_Sounds">
-			<UseTemplate Name="ASOBO_GT_Update">
-				<UPDATE_ONCE>True</UPDATE_ONCE>
-				<UPDATE_CODE>{esc(first)}</UPDATE_CODE>
-			</UseTemplate>
-			<UseTemplate Name="ASOBO_GT_Update">
-				<FREQUENCY>20</FREQUENCY>
-				<UPDATE_CODE>
-					{esc(run)}
-				</UPDATE_CODE>
-			</UseTemplate>
-		</Component>
-'''
+first,run=sounds.triggers(f'{BLINK} {BAT} and')
+# same update as the lights and doors, so a sound and what it belongs to always change together
+a_,b_=CONTROLS.split('</UPDATE_CODE>',1);CONTROLS=a_+'\t'+esc(first)+'\n\t\t\t\t</UPDATE_CODE>'+b_
+k_=CONTROLS.rindex('</UPDATE_CODE>');CONTROLS=CONTROLS[:k_].rstrip('\t')+'\t\t\t\t\t'+esc(run)+'\n\t\t\t\t'+CONTROLS[k_:]
+# where each sound comes from
+for f in sorted(os.listdir(C+'/model')):
+  if f.endswith('.gltf'):
+    g=json.load(open(C+'/model/'+f))
+    for n_,(x,y,z) in sounds.PLACES.items(): g['scenes'][g.get('scene',0)]['nodes'].append(len(g['nodes']));g['nodes'].append({'name':n_,'translation':[x,y-RISE,-z]})
+    json.dump(g,open(C+'/model/'+f,'w'),separators=(',',':'))
 STEER='(A:RUDDER POSITION, position) 50 * 50 +';DOOR='(L:BUS_DoorPos, number)'
 drv=open(paths.DRIVETRAIN,encoding='utf-8').read()
 # Must be <Behaviors>. <ModelBehaviors> is for template files, and MSFS silently ignores it here.
@@ -324,7 +350,7 @@ G=lambda n_:str(uuid.uuid5(uuid.NAMESPACE_URL,'enviro200mmc-'+n_))
 wheel=lambda side:f'(A:{side} WHEEL ROTATION ANGLE, radians) 15.9155 * 100 %'
 ext=CONTROLS+drv+anim('door_front',DOOR)+anim('door_rear',DOOR)+anim('steering_left',STEER)+anim('steering_right',STEER)+''.join(anim('wheel_'+a,wheel(b),True) for a,b in(('front_left','LEFT'),('rear_left','LEFT'),('front_right','RIGHT'),('rear_right','RIGHT')))+''.join(anim('susp_'+a,f'(A:CONTACT POINT COMPRESSION:{i}, percent)') for i,a in enumerate(('front_left','front_right','rear_left','rear_right')))+anim('wheelchair_ramp','0')+anim('wiper_left','0')+anim('wiper_right','0')+parts('ext',nodes('BUS_E200MMC_LOD0.gltf'))
 tacho='(L:BUS_v, number) abs 3.6 * 129 / 100 * 100 min (L:BUS_Sweep, number) max';rev='(L:BUS_RPM, number) 3000 / 100 * 100 min (L:BUS_Sweep, number) max'
-inn=anim('door_front',DOOR)+anim('door_rear',DOOR)+anim('steering_wheel',STEER)+anim('needle_speed',tacho)+anim('needle_revs',rev)+anim('light_knob','(L:BUS_LightMode, number) 50 *')+anim('light_knob_pull','(L:BUS_Fog, bool) 100 *')+anim('switch_cab_light','(L:BUS_LightCab, bool) 100 *')+anim('switch_lower_saloon','(L:BUS_LightLower, bool) 100 *')+anim('switch_upper_saloon','0')+anim('parking_brake_lever','(A:BRAKE PARKING POSITION, bool) 100 *')+parts('int',nodes('BUS_E200MMC_INT_LOD0.gltf'))
+inn=anim('door_front',DOOR)+anim('door_rear',DOOR)+anim('steering_wheel',STEER)+anim('needle_speed',tacho)+anim('needle_revs',rev)+anim('needle_air1','(L:BUS_Air1, number) 10 * 0 max 100 min')+anim('needle_air2','(L:BUS_Air2, number) 10 * 0 max 100 min')+anim('light_knob','(L:BUS_LightMode, number) 50 *')+anim('light_knob_pull','(L:BUS_Fog, bool) 100 *')+anim('switch_cab_light','(L:BUS_LightCab, bool) 100 *')+anim('switch_lower_saloon','(L:BUS_LightLower, bool) 100 *')+anim('switch_upper_saloon','0')+anim('parking_brake_lever','(A:BRAKE PARKING POSITION, bool) 100 *')+parts('int',nodes('BUS_E200MMC_INT_LOD0.gltf'))
 w(C+'/model/BUS_E200MMC.xml',model(G('ext'),[('BUS_E200MMC_LOD0.gltf',25),('BUS_E200MMC_LOD1.gltf',8),('BUS_E200MMC_LOD2.gltf',0.5)],ext))
 w(C+'/model/BUS_E200MMC_INT.xml',model(G('int'),[('BUS_E200MMC_INT_LOD0.gltf',20),('BUS_E200MMC_INT_LOD1.gltf',4)],inn))
 # ------------------------------------------------------------ thumbnails

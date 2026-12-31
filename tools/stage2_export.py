@@ -143,6 +143,14 @@ act=pull.animation_data.action
 for fc in act.layers[0].strips[0].channelbags[0].fcurves:
   for k in fc.keyframe_points:k.interpolation='LINEAR'
 t=pull.animation_data.nla_tracks.new();t.name='light_knob_pull';t.strips.new('light_knob_pull',0,act);pull.animation_data.action=None;pull.location=base
+# ---- air tank dials: 0-100% of the movement is 0-10 bar
+for n,an_ in(('dashboard_needle_air1','needle_air1'),('dashboard_needle_air2','needle_air2')):
+  e=D[n].parent;f=e['omsi_factor']
+  for fr in range(0,101,10): e.rotation_euler=(-math.radians(f*1e6*fr/100),0,0);e.keyframe_insert('rotation_euler',frame=fr)
+  act=e.animation_data.action
+  for fc in act.layers[0].strips[0].channelbags[0].fcurves:
+    for k in fc.keyframe_points:k.interpolation='LINEAR'
+  t=e.animation_data.nla_tracks.new();t.name=an_;t.strips.new(an_,0,act);e.animation_data.action=None;e.rotation_euler=(0,0,0)
 # ---- suspension: wheels move with the spring compression MSFS reports (0-100% of travel)
 import suspension as SU
 for var,an_ in(('Axle_Suspension_0_L','susp_front_left'),('Axle_Suspension_0_R','susp_front_right'),('Axle_Suspension_1_L','susp_rear_left'),('Axle_Suspension_1_R','susp_rear_right')):

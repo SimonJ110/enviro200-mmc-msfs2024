@@ -4,6 +4,7 @@
 - [ ] **Avatar:** leaving the driver's seat puts the avatar underground. Spawn it on board instead, on the front ramp area just inside the entrance door. (Lead: a `SPAWN_EXTERIOR` node in `navigation_graph_pilot.cfg`.)
 - [ ] **Emergency door buttons:** make them work in avatar (walk-around) mode, so the doors can be opened from inside and outside on foot.
 - [ ] **Driver's seat:** click the seat to enter or leave the cab, moving between driving and walking around on board.
+- [ ] **Cab door:** click the red handle on the latch to open and close the driver's cab door. (OMSI has the swing, 80 degrees, and open and close sounds.)
 - [ ] **Kneeling:** the up/down bus button (`dashboard_button_22_a` up, `dashboard_button_22_b` down) lowers the bus for boarding. In OMSI it takes 5 s to go down, 2.5 s to rise, and cancels when the parking brake is released.
 
 ## Waiting for test results
@@ -13,7 +14,9 @@
 - [ ] Even passenger areas (driver no longer gets a share), acceleration when loaded
 - [x] Driver's view height (ChasePlane was overriding it)
 - [x] Mirrors: MSFS has no working mirror feature (scrapped by Asobo). Replaced with three rear-facing mirror views; revisit if Asobo brings it back
-- [ ] Sounds: engine, retarder, road, doors, brake lever, switches, indicators, ignition, reversing beeper
+- [x] Sounds: engine note follows gears and revs, reversing beeper correct for the real bus
+- [ ] Sound positions (engine and starter at the back), louder beeper, tyre noise, indicator and door timing
+- [ ] Air tank dials: fill with the engine running, drop with brakes and doors, low air warning
 - [ ] Handling, gear changes, braking and turning circle
 - [x] Side and rear indicators
 - [x] Headlights and front indicators
@@ -31,7 +34,7 @@
 - [ ] Destination buttons
 
 ## Later
-- [ ] More sounds: horn, turbo, air release, brake squeal, wipers, kneeling, ramp, stop bell
+- [ ] More sounds: horn, turbo, brake squeal, wipers, kneeling, ramp, stop bell
 - [ ] Wiper and wheelchair ramp controls
 - [ ] Driver's screen and ticket machine screen
 - [ ] Next-stop bells, reversing camera

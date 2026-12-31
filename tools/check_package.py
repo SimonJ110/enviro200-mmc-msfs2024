@@ -38,6 +38,7 @@ def run(T,S,st=None):
           e2=end(e+1);run(T[e+2:e2],S,st);i=e2
     elif t=='abs': st.append(abs(st.pop()))
     elif t=='!': st.append(float(not st.pop()))
+    elif t=='?': c_=st.pop();y_=st.pop();x_=st.pop();st.append(x_ if c_ else y_)
     elif t=='ln': st.append(math.log(st.pop()))
     elif re.fullmatch(r'-?[\d.]+',t): st.append(float(t))
     else:
@@ -142,6 +143,9 @@ for e in q.iter('Sound'):
   for k in e:
     v=[float(p.get('SimValue')) for p in k.iter('Point')]
     if v!=sorted(v): bad.append(('sound curve order',e.get('FileName')))
+for e in q.iter('Sound'):
+  for x_ in('BUS_E200MMC_LOD0','BUS_E200MMC_INT_LOD0'):
+    if e.get('NodeName') not in {n_['name'] for n_ in json.load(open(f'{C}/model/{x_}.gltf'))['nodes']}: bad.append(('sound place',x_,e.get('NodeName')))
 print('sounds',len(slots))
 print('xml files',n,'scripts run',scripts,'problems',len(bad));[print(' ',b) for b in bad[:30]]
 sys.exit(bool(bad))
