@@ -13,7 +13,8 @@ Tools and code for a private, personal conversion of an OMSI 2 bus into a drivab
 | Engine and gearbox code | Tested in a simulation, not yet in MSFS |
 | MSFS package, flight model, contact points and cameras | First version, not yet tried in MSFS |
 | Doors, lights, dials, mirrors, 38 selectable destinations | First version, not yet tried in MSFS |
-| Driver's screen, ticket machine, sounds | To do |
+| Sounds: engine, retarder, road, doors, switches | First version, not yet heard in MSFS |
+| Driver's screen, ticket machine | To do |
 
 ## Contents
 
@@ -24,6 +25,8 @@ Tools and code for a private, personal conversion of an OMSI 2 bus into a drivab
 | `tools/stage1_import.py` | OMSI files to a Blender scene |
 | `tools/stage2_export.py` | Blender scene to MSFS 2024 models |
 | `tools/stage3_package.py` | MSFS 2024 project, configs and behaviours |
+| `tools/sounds.py` | Converts the recordings, writes sound.xml and the triggers |
+| `tools/test_sounds.py` | Pretend drive and rev sweep for the sounds |
 | `tools/destinations.py` | The list of destinations |
 | `tools/check_package.py` | Checks the project's names, textures and scripts |
 | `tools/verify_models.py` | Reloads and renders the exported models |

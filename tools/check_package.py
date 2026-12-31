@@ -1,5 +1,5 @@
 """Checks the generated MSFS project: XML, node and animation names, textures, and that every script runs."""
-import os,sys,re,json,itertools,xml.etree.ElementTree as ET
+import math,os,sys,re,json,itertools,xml.etree.ElementTree as ET
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import paths
 R=os.path.join(paths.WORK,'Enviro200MMC_Project');bad=[];n=0
@@ -23,7 +23,8 @@ def run(T,S,st=None):
     if t[0]=='(':
       v,*u=t[1:-1].split(',');v=v.strip()
       if not u and v[0]!='>' : raise Err('no unit '+t)
-      if v[0]=='>': S[v[1:]]=float(st.pop())
+      if v.startswith('>K:2:'): S[v[1:]]=(float(st.pop(-2)),float(st.pop()))
+      elif v[0]=='>': S[v[1:]]=float(st.pop())
       else: st.append(S.get(v,0.))
     elif t=='if{':
       e=end(i)
@@ -37,6 +38,7 @@ def run(T,S,st=None):
           e2=end(e+1);run(T[e+2:e2],S,st);i=e2
     elif t=='abs': st.append(abs(st.pop()))
     elif t=='!': st.append(float(not st.pop()))
+    elif t=='ln': st.append(math.log(st.pop()))
     elif re.fullmatch(r'-?[\d.]+',t): st.append(float(t))
     else:
       b=st.pop();a=st.pop();O={'+':lambda:a+b,'-':lambda:a-b,'*':lambda:a*b,'/':lambda:a/b,'%':lambda:a%b,'max':lambda:max(a,b),'min':lambda:min(a,b),'>':lambda:float(a>b),'<':lambda:float(a<b),'==':lambda:float(a==b),'and':lambda:float(bool(a and b)),'or':lambda:float(bool(a or b))}
@@ -128,5 +130,18 @@ for x in('BUS_E200MMC','BUS_E200MMC_INT'):
     if re.fullmatch(x+r'_LOD\d\.gltf',f):
       g=json.load(open(C+'/model/'+f))
       bad+=[('whole part would glow',f,q['name']) for q in g['nodes'] if 'mesh' in q and q['name'] in lit and any('emissiveTexture' not in g['materials'][p['material']] for p in g['meshes'][q['mesh']]['primitives'])]
+# ---- sounds: files present in the right format, each slot used once, each trigger set by the bus
+import wave
+q=ET.parse(C+'/sound/sound.xml').getroot();slots=[e.get('WwiseEvent') for e in q.iter('Sound')];code=open(C+'/model/BUS_E200MMC.xml').read()
+if len(slots)!=len(set(slots)): bad.append(('sound slot used twice',))
+for e in q.iter('Sound'):
+  h=wave.open(f"{C}/sound/{e.get('FileName')}.wav")
+  if (h.getsampwidth(),h.getframerate(),h.getnchannels())!=(2,44100,1): bad.append(('sound format',e.get('FileName')))
+  if f"(&gt;L:{e.get('LocalVar')}, " not in code: bad.append(('sound never triggered',e.get('LocalVar')))
+  if not re.fullmatch(r'custom_(\w+_)?sound_(0[1-9]|1[0-2])',e.get('WwiseEvent')): bad.append(('sound slot',e.get('WwiseEvent')))
+  for k in e:
+    v=[float(p.get('SimValue')) for p in k.iter('Point')]
+    if v!=sorted(v): bad.append(('sound curve order',e.get('FileName')))
+print('sounds',len(slots))
 print('xml files',n,'scripts run',scripts,'problems',len(bad));[print(' ',b) for b in bad[:30]]
 sys.exit(bool(bad))

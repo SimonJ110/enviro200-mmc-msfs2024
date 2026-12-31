@@ -1,0 +1,92 @@
+"""Sounds: converts the OMSI recordings to files MSFS can play, and writes sound.xml and the triggers for them.
+
+MSFS plays plain .wav files when WwiseData="false". Each one needs a slot name from a fixed list (custom_*_sound_01 to 12).
+A sound starts from an L:var, but its pitch and volume can only follow a real SimVar. The bus's own engine speed is an L:var,
+so it is copied to spare light dimmers, which nothing else on the bus uses.
+"""
+import math,os,subprocess,sys
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import paths
+SRC=paths.VEHICLE+'Sound/'
+DIM_RPM,DIM_LOAD,DIM_SPEED=21,22,23          # dimmer numbers
+RPM0,RPM1=600,2200                           # engine speed range carried by the dimmer, on a log scale so each step sounds equal
+pct=lambda rpm:100*math.log(max(RPM0,min(RPM1,rpm))/RPM0)/math.log(RPM1/RPM0)
+E='Cummins ISB/'
+# engine loops: recorded rpm, then (rpm, loudness) points from the OMSI sound file
+BANDS=((660,((470,0),(486,.7),(660,1),(740,.7),(800,0))),(800,((720,0),(780,.7),(800,1),(860,.7),(1060,0))),(1000,((800,0),(1000,.7),(1060,1),(1110,.7),(1300,0))),
+ (1200,((1060,0),(1240,.7),(1300,1),(1360,.7),(1560,0))),(1400,((1300,0),(1500,.7),(1560,1),(1600,.7),(1760,0))),(1700,((1560,0),(1720,.7),(1760,1),(1800,.7),(1940,0))),
+ (1900,((1760,0),(1900,.7),(1940,1),(1980,.7),(2100,0))),(2100,((1940,0),(2080,.7),(2150,1),(2200,1))))
+LOAD=((1600,((660,0),(1100,.7),(1600,1),(1700,.7),(1800,0))),(1800,((1600,0),(1700,.7),(1800,1),(2100,1),(2125,0))))
+RETARD=(('vlow',15,((0,0),(15,1),(20,0))),('low',20,((15,0),(20,1),(35,0))),('mid',35,((20,0),(35,1),(50,0))),('high',50,((35,0),(50,1),(55,0))),('vhigh',55,((50,0),(55,1))))
+loud=lambda g:round(100*g*g,1)               # MSFS volume is a power scale: 50 is -3 dB
+def curve(kind,dimmer,points): return f'\t\t\t<{kind}Curve SimVar="LIGHT POTENTIOMETER" Units="PERCENT" Index="{dimmer}">\n'+''.join(f'\t\t\t\t<Point SimValue="{a:.2f}" Output="{b:g}"/>\n' for a,b in points)+f'\t\t\t</{kind}Curve>\n'
+rpmpitch=lambda base:curve('Pitch',DIM_RPM,[(pct(r),round(r/base,4)) for r in range(RPM0,RPM1+1,100)])
+def rpmvol(pts):
+  p=[(pct(r),loud(g)) for r,g in pts if r>=RPM0]
+  below=[q for q in pts if q[0]<RPM0]
+  if below: p=[(0,loud(.88))]+p               # idle recording also covers starting and stopping
+  return curve('Volume',DIM_RPM,p)
+LOOPS=[];SHOTS=[]                             # slot, file, source, gain, view, trigger, curves
+def loop(*a): LOOPS.append(a)
+def shot(*a): SHOTS.append(a)                 # slot, file, source, gain, view, trigger name, longest (s)
+work=curve('Volume',DIM_LOAD,((0,64),(100,100)))
+for i,(b,p) in enumerate(BANDS,1):
+  loop(f'custom_ground_sound_{i:02d}',f'bus_engine_in_{b}',f'{E}interior/Cummins_ISB4@{b}.wav',1.2,'Inside','Engine',rpmpitch(b)+rpmvol(p)+work)
+  loop(f'custom_misc_sound_{i:02d}',f'bus_engine_out_{b}',f'{E}exterior/Cummins_ISB4@{b}.wav',1,'Outside','Engine',rpmpitch(b)+rpmvol(p))
+for i,(b,p) in enumerate(LOAD,9): loop(f'custom_ground_sound_{i:02d}',f'bus_engine_load_{b}',f'{E}interior/Cummins_ISB_load@{b}.wav',1,'Inside','Engine',rpmpitch(b)+rpmvol(p)+curve('Volume',DIM_LOAD,((0,0),(25,60),(50,100),(100,100))))
+for i,(n,v,p) in enumerate(RETARD,1): loop(f'custom_rain_sound_{i:02d}',f'bus_retarder_{n}',f'Voith/retarder-{n}.wav',2,'','Retarder',curve('Pitch',DIM_SPEED,((v*.5,.5),(v,1),(v*2,2)))+curve('Volume',DIM_SPEED,[(a,loud(g)) for a,g in p]))
+loop('custom_rain_sound_06','bus_road','Road_Noise.wav',2,'','Rolling',curve('Pitch',DIM_SPEED,((8,.1),(40,.5),(80,1),(100,1.25)))+curve('Volume',DIM_SPEED,[(v,loud(v/80)) for v in(0,10,20,40,60,80)]))
+loop('custom_rain_sound_07','bus_reversing','Reverse_beeper.wav',1,'','Reversing','')
+loop('custom_misc_sound_09','bus_starter',E+'exterior/Cummins_ISB4_on_2.wav',3,'','Starter','')
+shot('custom_misc_sound_10','bus_engine_fires',E+'exterior/Cummins_ISB4_on_3.wav',1.6,'','EngineOn',9)
+shot('custom_misc_sound_11','bus_engine_stops_out',E+'exterior/Cummins_ISB4_off.wav',2,'Outside','EngineOff',9)
+shot('custom_misc_sound_12','bus_engine_stops_in',E+'interior/Cummins_ISB4_off_int.wav',2.5,'Inside','EngineOff',14)
+shot('custom_sound_01','bus_door_open','Door/fdoor_opn.wav',2,'','DoorOpen',9)
+shot('custom_sound_02','bus_door_close','Door/fdoor_cls.wav',1.6,'','DoorClose',9)
+shot('custom_sound_03','bus_door_open_end','Door/fdoor_opn_hit.wav',.6,'','DoorOpened',9)
+shot('custom_sound_04','bus_door_close_end','Door/fdoor_cls_hit.wav',.6,'','DoorClosed',9)
+shot('custom_sound_05','bus_handbrake_on_out','Handbrake_on_ext.wav',.6,'Outside','ParkOn',9)
+shot('custom_instrument_sound_01','bus_handbrake_on','Handbrake_on.wav',1,'Inside','ParkOn2',9)
+shot('custom_instrument_sound_02','bus_handbrake_off','Handbrake_off.wav',1,'Inside','ParkOff',9)
+shot('custom_instrument_sound_03','bus_gear_button','Gear_Selector.wav',.9,'Inside','GearButton',9)
+shot('custom_instrument_sound_04','bus_gear_neutral','Gear_Selector_N.wav',.9,'Inside','GearNeutral',9)
+shot('custom_instrument_sound_05','bus_switch_on','dashboard_switch_on.wav',1.5,'Inside','SwitchOn',9)
+shot('custom_instrument_sound_06','bus_switch_off','dashboard_switch_off.wav',1.8,'Inside','SwitchOff',9)
+shot('custom_instrument_sound_07','bus_indicator','indicator_on.wav',.6,'Inside','Tick',.7)
+shot('custom_instrument_sound_08','bus_ignition','Ignition.wav',1.5,'Inside','PowerOn',10)
+def convert(out):
+  os.makedirs(out,exist_ok=True)
+  for r in LOOPS+SHOTS:
+    trim=['-t',str(r[6])] if r in SHOTS else []
+    subprocess.run(['ffmpeg','-v','error','-y','-i',SRC+r[2],'-af',f'volume={r[3]},alimiter=limit=0.97:level=false','-ac','1','-ar','44100','-c:a','pcm_s16le','-map_metadata','-1',*trim,out+r[1]+'.wav'],check=True)
+def xml():
+  o='<?xml version="1.0" encoding="utf-8"?>\n<SoundInfo Version="0.1">\n\t<SimVarSounds>\n'
+  for kind,rows in(('loop',LOOPS),('shot',SHOTS)):
+    for r in rows:
+      view=f' ViewPoint="{r[4]}"' if r[4] else '';far=' FullScaleDistance="15"' if r[4]=='Outside' else ''
+      o+=f'\t\t<Sound WwiseData="false" WwiseEvent="{r[0]}" FileName="{r[1]}"{view}{far} Continuous="{"true" if kind=="loop" else "false"}" LocalVar="BUS_Snd{r[5]}" Units="number" Index="0">\n'
+      o+='\t\t\t<Range LowerBound="0.5"/>\n'+(r[6] if kind=='loop' else '')+'\t\t</Sound>\n'
+  return o+'\t</SimVarSounds>\n</SoundInfo>\n'
+# ---- triggers. Single sounds: (what to watch, sounds when it becomes true, sounds when it becomes false)
+BAT='(A:ELECTRICAL MASTER BATTERY, bool)';ENG='(A:GENERAL ENG COMBUSTION:1, bool)'
+def triggers(blink):
+  sw=lambda c:(c,['SwitchOn'],['SwitchOff'])
+  WATCH=[(ENG,['EngineOn'],['EngineOff']),(BAT,['PowerOn'],[]),
+   ('(L:BUS_DoorTarget, bool) (L:BUS_DoorPos, number) 0 > and',['DoorOpen'],[]),('(L:BUS_DoorTarget, bool) ! (L:BUS_DoorPos, number) 0 > and',['DoorClose'],[]),
+   ('(L:BUS_DoorPos, number) 99 >',['DoorOpened'],[]),('(L:BUS_DoorPos, number) 1 <',['DoorClosed'],[]),
+   ('(A:BRAKE PARKING POSITION, bool)',['ParkOn','ParkOn2'],['ParkOff']),('(L:BUS_Selector, number) 1 ==',['GearButton'],[]),('(L:BUS_Selector, number) 2 ==',['GearButton'],[]),('(L:BUS_Selector, number) 0 ==',['GearNeutral'],[]),
+   sw('(L:BUS_LightMode, number) 0 >'),sw('(L:BUS_LightMode, number) 1 >'),sw('(L:BUS_Fog, bool)'),sw('(L:BUS_LightCab, bool)'),sw('(L:BUS_LightLower, bool)'),sw('(L:BUS_Hazard, bool)'),(blink,['Tick'],[])]
+  names=list(dict.fromkeys(n for _,a,b in WATCH for n in a+b))
+  first='0 (>L:BUS_SndReady, number) '+' '.join(f'0 (>L:BUS_Snd{n}, number)' for n in names+['Engine','Retarder','Rolling','Reversing','Starter'])+' '+' '.join(f'-1 (>L:BUS_Dim{d}, number)' for d in(DIM_RPM,DIM_LOAD,DIM_SPEED))
+  run=['(L:BUS_SndReady, number) 1 + 20 min (>L:BUS_SndReady, number)']          # nothing clicks while the bus is loading
+  run+=[f'(L:BUS_Snd{n}, number) 1 - 0 max (>L:BUS_Snd{n}, number)' for n in names]
+  for i,(c,up,down) in enumerate(WATCH):
+    on=' '.join(f'4 (>L:BUS_Snd{n}, number)' for n in up);off=' '.join(f'4 (>L:BUS_Snd{n}, number)' for n in down)
+    fire=f'(L:BUS_SndReady, number) 20 == if{{ {c} if{{ {on} }}'+(f' els{{ {off} }}' if off else '')+' }'
+    run.append(f'{c} (L:BUS_SndWas{i}, bool) == ! if{{ {c} (>L:BUS_SndWas{i}, bool) {fire} }}')
+  run+=['(L:BUS_RPM, number) 250 > (>L:BUS_SndEngine, number)',f'(A:GENERAL ENG STARTER:1, bool) {ENG} ! and (>L:BUS_SndStarter, number)',
+   f'(L:BUS_Selector, number) 2 == {BAT} and (>L:BUS_SndReversing, number)','(L:BUS_v, number) abs 1 > (>L:BUS_SndRolling, number)',
+   '(A:BRAKE LEFT POSITION, position) (A:BRAKE RIGHT POSITION, position) max 0.05 > (L:BUS_v, number) 3 > and (L:BUS_Selector, number) 1 == and (L:BUS_Gear, number) 1 > and (>L:BUS_SndRetarder, number)']
+  for d,c in((DIM_RPM,f'(L:BUS_RPM, number) {RPM0} max {RPM1} min {RPM0} / ln {100/math.log(RPM1/RPM0):.3f} *'),(DIM_LOAD,'(L:BUS_Pedal, number) 100 *'),(DIM_SPEED,'(L:BUS_v, number) abs 3.6 * 100 min')):
+    run.append(f'{c} (L:BUS_Dim{d}, number) - abs 0.4 > if{{ {c} (>L:BUS_Dim{d}, number) (L:BUS_Dim{d}, number) {d} (>K:2:LIGHT_POTENTIOMETER_SET) }}')
+  return first,'\n\t\t\t\t\t'.join(run)

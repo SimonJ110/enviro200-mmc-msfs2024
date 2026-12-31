@@ -13,6 +13,7 @@
 - [ ] Even passenger areas (driver no longer gets a share), acceleration when loaded
 - [x] Driver's view height (ChasePlane was overriding it)
 - [x] Mirrors: MSFS has no working mirror feature (scrapped by Asobo). Replaced with three rear-facing mirror views; revisit if Asobo brings it back
+- [ ] Sounds: engine, retarder, road, doors, brake lever, switches, indicators, ignition, reversing beeper
 - [ ] Handling, gear changes, braking and turning circle
 - [x] Side and rear indicators
 - [x] Headlights and front indicators
@@ -30,7 +31,7 @@
 - [ ] Destination buttons
 
 ## Later
-- [ ] Engine and door sounds
+- [ ] More sounds: horn, turbo, air release, brake squeal, wipers, kneeling, ramp, stop bell
 - [ ] Wiper and wheelchair ramp controls
 - [ ] Driver's screen and ticket machine screen
 - [ ] Next-stop bells, reversing camera

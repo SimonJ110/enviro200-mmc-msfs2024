@@ -288,6 +288,26 @@ CONTROLS=CONTROLS.replace('@INSIDE@',''.join(f'''\t\t\t\t\t{code} (L:BUS_LastIns
 						1 (L:BUS_LastInside{i}, number) (&gt;K:2:{GROUPS[i][1]}_LIGHTS_SET)
 					}}
 ''' for i,code in((1,'(L:BUS_LightCab, bool) (L:BUS_DoorLight, bool) or'),(2,'(L:BUS_DoorLight, bool)'),(3,'(L:BUS_LightLower, bool)'))))
+# ------------------------------------------------------------ sounds
+import sounds
+if not os.path.exists(paths.SOUNDS+'bus_road.wav') or os.path.getmtime(paths.SOUNDS+'bus_road.wav')<os.path.getmtime(sounds.__file__): sounds.convert(paths.SOUNDS)
+os.makedirs(C+'/sound',exist_ok=True)
+for f in os.listdir(paths.SOUNDS): shutil.copy(paths.SOUNDS+f,C+'/sound/'+f)
+w(C+'/sound/sound.xml',sounds.xml())
+first,run=sounds.triggers(f'(L:BUS_Hazard, bool) (L:BUS_Signal, number) 0 > or {BLINK} and {BAT} and')
+CONTROLS+=f'''\t\t<Component ID="BUS_Sounds">
+			<UseTemplate Name="ASOBO_GT_Update">
+				<UPDATE_ONCE>True</UPDATE_ONCE>
+				<UPDATE_CODE>{esc(first)}</UPDATE_CODE>
+			</UseTemplate>
+			<UseTemplate Name="ASOBO_GT_Update">
+				<FREQUENCY>20</FREQUENCY>
+				<UPDATE_CODE>
+					{esc(run)}
+				</UPDATE_CODE>
+			</UseTemplate>
+		</Component>
+'''
 STEER='(A:RUDDER POSITION, position) 50 * 50 +';DOOR='(L:BUS_DoorPos, number)'
 drv=open(paths.DRIVETRAIN,encoding='utf-8').read()
 # Must be <Behaviors>. <ModelBehaviors> is for template files, and MSFS silently ignores it here.
