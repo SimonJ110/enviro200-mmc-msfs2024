@@ -137,6 +137,18 @@ for f in sorted(os.listdir(C+'/model')):
     ids=[(n_.get('extensions',{}).get('ASOBO_unique_id') or {}).get('id') for n_ in json.load(open(C+'/model/'+f))['nodes']]
     if None in ids: bad.append(('node without ID',f,ids.count(None)))
     if len(ids)!=len(set(ids)): bad.append(('ID used twice',f))
+# ---- the sound points must sit by the parts they belong to
+def middle(f,name):
+  g=json.load(open(C+'/model/'+f));par={c:i for i,q in enumerate(g['nodes']) for c in q.get('children',[])}
+  def mat(i):
+    q=g['nodes'][i];x,y,z,w=q.get('rotation',[0,0,0,1]);R=np.array([[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],[2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],[2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]])
+    M=np.eye(4);M[:3,:3]=R*np.array(q.get('scale',[1,1,1]));M[:3,3]=q.get('translation',[0,0,0]);return mat(par[i])@M if i in par else M
+  i=next(i for i,q in enumerate(g['nodes']) if q['name']==name);q=g['nodes'][i];c=np.array([0,0,0,1.])
+  if 'mesh' in q: a=g['accessors'][g['meshes'][q['mesh']]['primitives'][0]['attributes']['POSITION']];c[:3]=(np.array(a['min'])+a['max'])/2
+  return (mat(i)@c)[:3]
+for f,pt,part,far in(('BUS_E200MMC_LOD0.gltf','SND_ENGINE','ext_lights_tail_115',1.2),('BUS_E200MMC_LOD0.gltf','SND_REAR','ext_lights_reverse_115',1.2),('BUS_E200MMC_INT_LOD0.gltf','SND_LEVER','handbrake',.5),('BUS_E200MMC_INT_LOD0.gltf','SND_DASH','dashboard_switch_lights',.7),('BUS_E200MMC_INT_LOD0.gltf','SND_DOOR','door_light_glow_0',1.3)):
+  d_=float(np.linalg.norm(middle(f,pt)-middle(f,part)))
+  if d_>far: bad.append(('sound point in the wrong place',pt,round(d_,2)))
 # ---- sounds: files present in the right format, each slot used once, each trigger set by the bus
 import wave
 q=ET.parse(C+'/sound/sound.xml').getroot();slots=[e.get('WwiseEvent') for e in q.iter('Sound')];code=open(C+'/model/BUS_E200MMC.xml').read()
