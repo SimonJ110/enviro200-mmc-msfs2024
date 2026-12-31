@@ -5,7 +5,7 @@
 - [ ] **Emergency door buttons:** make them work in avatar (walk-around) mode, so the doors can be opened from inside and outside on foot.
 - [ ] **Driver's seat:** click the seat to enter or leave the cab, moving between driving and walking around on board.
 - [ ] **Parking brake lever:** it shows released when the parking brake is on. The lever has a click action but no animation yet, so link its position to the brake.
-- [ ] **Front indicators:** all the other indicators work, but the front ones don't. They sit inside the headlight units, in the lights that are on when the engine is running.
+- [ ] **Front indicators:** all the other indicators work, but the front ones don't. They sit inside the headlight units, in the lights that are on when the engine is running. (Likely cause: the white running light stays on over the amber. Check how OMSI dims or switches it off while indicating.)
 
 ## Waiting for test results
 - [x] Steering wheel and dials
