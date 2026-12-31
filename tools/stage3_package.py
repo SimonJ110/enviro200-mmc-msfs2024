@@ -176,8 +176,8 @@ DRL=lambda s:f'{IGN} {BAT} and (L:BUS_Hazard, bool) (L:BUS_Signal, number) {s} =
 LAMP={'lights_stand':f'{NAV} {BAT} and','lights_rueck':f'{NAV} {BAT} and','lights_abbl':f'(L:BUS_LightMode, number) 2 == {BAT} and','lights_fern':f'(A:LIGHT LANDING, bool) {BAT} and',
  'lights_blinker_l':SIG(1),'lights_blinker_r':SIG(2),'lights_warnblinkgeber':f'(L:BUS_Hazard, bool) {BLINK} and {BAT} and',
  'lights_brems':f'(A:BRAKE LEFT POSITION, position) (A:BRAKE RIGHT POSITION, position) max 0.05 > {BAT} and','lights_rueckfahr':f'(L:BUS_Selector, number) 2 == {BAT} and',
- 'DRL_l_full':DRL(1),'DRL_r_full':DRL(2),'front_dipped':f'(L:BUS_LightMode, number) 2 == {BAT} and','front_main':f'(A:LIGHT LANDING, bool) {BAT} and','front_side':f'(L:BUS_LightMode, number) 1 == {BAT} and','front_marker':f'{NAV} {BAT} and','lights_beleuchtung_unterdeck':f'(L:BUS_LightLower, bool) {BAT} and','lights_beleuchtung_oberdeck':f'(L:BUS_LightUpper, bool) {BAT} and','did_cab-light':f'(L:BUS_LightCab, bool) {BAT} and',
- 'did_saloon-lights-1':f'(L:BUS_LightLower, bool) {BAT} and','did_saloon-lights-2':f'(L:BUS_LightUpper, bool) {BAT} and','elec_busbar_main_sw':BAT,'did_engine-on':f'{IGN} {BAT} and',
+ 'DRL_l_full':DRL(1),'DRL_r_full':DRL(2),'front_dipped':f'(L:BUS_LightMode, number) 2 == {BAT} and','front_main':f'(A:LIGHT LANDING, bool) {BAT} and','front_side':f'(L:BUS_LightMode, number) 1 == {BAT} and','front_marker':f'{NAV} {BAT} and','lights_beleuchtung_unterdeck':f'(L:BUS_LightLower, bool) {BAT} and','lights_beleuchtung_oberdeck':f'(L:BUS_LightLower, bool) {BAT} and','did_cab-light':f'(L:BUS_LightCab, bool) {BAT} and',
+ 'did_saloon-lights-1':f'(L:BUS_LightLower, bool) {BAT} and','did_saloon-lights-2':'0','elec_busbar_main_sw':BAT,'did_engine-on':f'{IGN} {BAT} and',
  'cockpit_light_feststellbremse':f'(A:BRAKE PARKING POSITION, bool) {BAT} and','cockpit_light_batterie':f'{IGN} ! {BAT} and',
  'cockpit_tuertaster1':f'(L:BUS_DoorPos, number) 50 > {BAT} and','cockpit_tuertaster2':f'(L:BUS_DoorPos, number) 50 > {BAT} and','':f'{BAT} 0.6 *'}
 SPECIAL={'dashboard_display':'0','gear_selector_d':f'(L:BUS_Selector, number) 1 == 0.9 * 0.1 + {BAT} *','gear_selector_n':f'(L:BUS_Selector, number) 0 == 0.9 * 0.1 + {BAT} *','gear_selector_r':f'(L:BUS_Selector, number) 2 == 0.9 * 0.1 + {BAT} *',
@@ -186,12 +186,13 @@ n=len(DESTINATIONS)
 CLICK={'gear_selector_d':('1 (>L:BUS_Selector, number)','Gearbox: Drive'),'gear_selector_n':('0 (>L:BUS_Selector, number)','Gearbox: Neutral'),'gear_selector_r':('2 (>L:BUS_Selector, number)','Gearbox: Reverse'),
  'dashboard_button_24a':('(L:BUS_DoorTarget, bool) ! (>L:BUS_DoorTarget, bool)','Doors: open or close'),'dashboard_button_24b':('(L:BUS_DoorTarget, bool) ! (>L:BUS_DoorTarget, bool)','Doors: open or close'),
  'dashboard_button_1':('1 (>K:TOGGLE_MASTER_BATTERY)','Master switch'),'dashboard_button_2b':('1 (>K:ENGINE_AUTO_START)','Engine start'),'dashboard_button_2a':('1 (>K:ENGINE_AUTO_SHUTDOWN)','Engine stop'),
- 'dashboard_button_5':('(L:BUS_LightCab, bool) ! (>L:BUS_LightCab, bool)','Cab light'),'dashboard_button_7':('(L:BUS_LightLower, bool) ! (>L:BUS_LightLower, bool)','Lower saloon lights'),'dashboard_button_8':('(L:BUS_LightUpper, bool) ! (>L:BUS_LightUpper, bool)','Upper saloon lights'),
+ 'dashboard_button_5':('(L:BUS_LightCab, bool) ! (>L:BUS_LightCab, bool)','Cab light'),'dashboard_button_7':('(L:BUS_LightLower, bool) ! (>L:BUS_LightLower, bool)','Lower saloon lights'),   # button 8 is the upper saloon switch: single-deck bus, so it does nothing
  'dashboard_button_12':('(L:BUS_Hazard, bool) ! (>L:BUS_Hazard, bool)','Hazard lights'),
- 'dashboard_switch_lights':('(L:BUS_LightMode, number) 1 + 3 % (>L:BUS_LightMode, number)','Lights: off, side, dipped'),
  'indicator_stalk':('(L:BUS_Signal, number) 1 + 3 % (>L:BUS_Signal, number)','Indicators: off, left, right'),
  'handbrake':('1 (>K:PARKING_BRAKES)','Parking brake'),
  'eric_controller':(f'(L:BUS_Destination, number) 1 + {n} % (>L:BUS_Destination, number)','Destination: next')}
+# Rotary controls: mouse wheel (or drag), stopping at each end. variable, last position, tooltip
+KNOB={'dashboard_switch_lights':('L:BUS_LightMode',2,'Outside lights: off, side, dipped')}
 def comp(node,body): return f'\t\t<Component ID="{node}" Node="{node}">\n{body}\t\t</Component>\n'
 def tpl(name,**k): return f'\t\t\t<UseTemplate Name="{name}">\n'+''.join(f'\t\t\t\t<{a}>{esc(str(v))}</{a}>\n' for a,v in k.items())+'\t\t\t</UseTemplate>\n'
 def anim(name,code,wrap=False): return f'\t\t<Component ID="ANIM_{name}">\n'+tpl('ASOBO_GT_Anim_Code',ANIM_NAME=name,ANIM_CODE=code,**({'ANIM_WRAP':'TRUE'} if wrap else {}))+'\t\t</Component>\n'
@@ -209,6 +210,8 @@ def parts(model,have):
       b+=tpl('ASOBO_GT_Material_Emissive_Code',EMISSIVE_CODE=code)
     if nd in('ext_lights_brake_115','ext_lights_indicator_left_rear_115','ext_lights_indicator_right_rear_115') or nd.startswith('ext_lights_front_'): b+=tpl('ASOBO_GT_Visibility_Code',VISIBILITY_CODE=LAMP[lamps[nd]['vars'][0]])
     if model=='int' and nd in CLICK: b+=tpl('ASOBO_GT_Interaction_LeftSingle_Code',NODE_ID=nd,LEFT_SINGLE_CODE=CLICK[nd][0],TOOLTIPID=CLICK[nd][1])
+    if model=='int' and nd in KNOB:
+      v,top,tip=KNOB[nd];b+=tpl('ASOBO_GT_Interaction_WheelLeftSingle_Axis',NODE_ID=nd,AXIS='X',POSITIVE_AXIS_CODE=f'({v}, number) 1 + {top} min (>{v}, number)',NEGATIVE_AXIS_CODE=f'({v}, number) 1 - 0 max (>{v}, number)',TOOLTIPID=tip)
     if b: o+=comp(nd,b)
   return o
 CONTROLS='''\t\t<Component ID="BUS_Controls">
@@ -216,7 +219,7 @@ CONTROLS='''\t\t<Component ID="BUS_Controls">
 				<UPDATE_ONCE>True</UPDATE_ONCE>
 				<UPDATE_CODE>
 					0 (&gt;L:BUS_DoorTarget, bool) 0 (&gt;L:BUS_DoorPos, number) 0 (&gt;L:BUS_Hazard, bool) 0 (&gt;L:BUS_Signal, number) 0 (&gt;L:BUS_Destination, number)
-					0 (&gt;L:BUS_LightMode, number) 0 (&gt;L:BUS_LastBeam, bool) 0 (&gt;L:BUS_LastTaxi, bool) 0 (&gt;L:BUS_LightCab, bool) 0 (&gt;L:BUS_LightLower, bool) 0 (&gt;L:BUS_LightUpper, bool)
+					0 (&gt;L:BUS_LightMode, number) 0 (&gt;L:BUS_LastBeam, bool) 0 (&gt;L:BUS_LastTaxi, bool) 0 (&gt;L:BUS_LightCab, bool) 0 (&gt;L:BUS_LightLower, bool)
 					0 (&gt;L:BUS_SweepT, number) 0 (&gt;L:BUS_Sweep, number) (A:ELECTRICAL MASTER BATTERY, bool) (&gt;L:BUS_LastBattery, bool)
 					(A:FLAPS HANDLE INDEX, number) (&gt;L:BUS_LastFlaps, number)
 					(A:SPOILERS HANDLE POSITION, percent) 50 &gt; (&gt;L:BUS_LastSpoiler, bool)
@@ -270,7 +273,7 @@ G=lambda n_:str(uuid.uuid5(uuid.NAMESPACE_URL,'enviro200mmc-'+n_))
 wheel=lambda side:f'(A:{side} WHEEL ROTATION ANGLE, radians) 15.9155 * 100 %'
 ext=CONTROLS+drv+anim('door_front',DOOR)+anim('door_rear',DOOR)+anim('steering_left',STEER)+anim('steering_right',STEER)+''.join(anim('wheel_'+a,wheel(b),True) for a,b in(('front_left','LEFT'),('rear_left','LEFT'),('front_right','RIGHT'),('rear_right','RIGHT')))+''.join(anim('susp_'+a,f'(A:CONTACT POINT COMPRESSION:{i}, percent)') for i,a in enumerate(('front_left','front_right','rear_left','rear_right')))+anim('wheelchair_ramp','0')+anim('wiper_left','0')+anim('wiper_right','0')+parts('ext',nodes('BUS_E200MMC_LOD0.gltf'))
 tacho='(L:BUS_v, number) abs 3.6 * 129 / 100 * 100 min (L:BUS_Sweep, number) max';rev='(L:BUS_RPM, number) 3000 / 100 * 100 min (L:BUS_Sweep, number) max'
-inn=anim('door_front',DOOR)+anim('door_rear',DOOR)+anim('steering_wheel',STEER)+anim('needle_speed',tacho)+anim('needle_revs',rev)+anim('light_knob','(L:BUS_LightMode, number) 50 *')+anim('switch_cab_light','(L:BUS_LightCab, bool) 100 *')+anim('switch_lower_saloon','(L:BUS_LightLower, bool) 100 *')+anim('switch_upper_saloon','(L:BUS_LightUpper, bool) 100 *')+anim('parking_brake_lever','(A:BRAKE PARKING POSITION, bool) 100 *')+parts('int',nodes('BUS_E200MMC_INT_LOD0.gltf'))
+inn=anim('door_front',DOOR)+anim('door_rear',DOOR)+anim('steering_wheel',STEER)+anim('needle_speed',tacho)+anim('needle_revs',rev)+anim('light_knob','(L:BUS_LightMode, number) 50 *')+anim('switch_cab_light','(L:BUS_LightCab, bool) 100 *')+anim('switch_lower_saloon','(L:BUS_LightLower, bool) 100 *')+anim('parking_brake_lever','(A:BRAKE PARKING POSITION, bool) 100 *')+parts('int',nodes('BUS_E200MMC_INT_LOD0.gltf'))
 w(C+'/model/BUS_E200MMC.xml',model(G('ext'),[('BUS_E200MMC_LOD0.gltf',25),('BUS_E200MMC_LOD1.gltf',8),('BUS_E200MMC_LOD2.gltf',0.5)],ext))
 w(C+'/model/BUS_E200MMC_INT.xml',model(G('int'),[('BUS_E200MMC_INT_LOD0.gltf',20),('BUS_E200MMC_INT_LOD1.gltf',4)],inn))
 # ------------------------------------------------------------ thumbnails

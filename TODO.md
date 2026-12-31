@@ -15,7 +15,10 @@
 - [x] Mirrors: MSFS has no working mirror feature (scrapped by Asobo). Replaced with three rear-facing mirror views; revisit if Asobo brings it back
 - [ ] Handling, gear changes, braking and turning circle
 - [x] Side and rear indicators
-- [ ] Headlights, light knob, front indicators, cab and saloon light switches
+- [ ] Headlights and front indicators
+- [ ] Light knob on the mouse wheel
+- [x] Cab light switch
+- [ ] Lower saloon switch works all saloon lights (upper switch is redundant)
 - [ ] Parking brake lever
 - [ ] Destination buttons
 
