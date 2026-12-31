@@ -1,7 +1,7 @@
 """Stage 2: converts materials to MSFS 2024 types and exports the interior and exterior models with the SDK plugin.
 
 The list of selectable destinations is in destinations.py."""
-import sys,bpy,os,json,re,collections
+import sys,bpy,mathutils,os,json,re,collections
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import paths
 from destinations import DESTINATIONS
@@ -20,7 +20,7 @@ for n in STATES:
 for c in('Screens and switchable states','Optional parts','Lights'):
   for o in list(C[c].objects): bpy.data.objects.remove(o,do_unlink=True)
 for o in list(D):
-  if o.type=='MESH' and (o.name.startswith('panel_ibis') or o.name=='ticketer_ticket' or o.name.startswith('cash_') and o.name!='cash_tray2'): bpy.data.objects.remove(o,do_unlink=True)
+  if o.type=='MESH' and (o.name=='panel_ibis_unused' or o.name=='ticketer_ticket' or o.name.startswith('cash_') and o.name!='cash_tray2'): bpy.data.objects.remove(o,do_unlink=True)
 bpy.context.view_layer.update()
 # ---- interior or exterior
 EXT=re.compile(r'^(body_|chassis|ext_|fuel_|door_[01]_(115|pole|window_ext)|hopper_|ns_mirror_arm|registration|vollmatrix|matrix_led|wheel_|windows_ext|windscreen_ext|wiper_|cab_window_(ext|frame)|ramp)')
@@ -151,6 +151,64 @@ for n,an_ in(('dashboard_needle_air1','needle_air1'),('dashboard_needle_air2','n
   for fc in act.layers[0].strips[0].channelbags[0].fcurves:
     for k in fc.keyframe_points:k.interpolation='LINEAR'
   t=e.animation_data.nla_tracks.new();t.name=an_;t.strips.new(an_,0,act);e.animation_data.action=None;e.rotation_euler=(0,0,0)
+# ---- cab door, window and sun blinds: OMSI's own travel, 0-100%
+for var,an_ in(('cp_fahrertuer_pos','cab_door'),('cp_fahrerfenster_pos','cab_window'),('cp_rollo_pos','blind_front'),('cp_rollo2_pos','blind_side')):
+  for i,e in enumerate([o for o in D if o.get('omsi_var')==var and any(c.type=='MESH' for c in o.children_recursive)]):
+    f=e['omsi_factor'];ch='rotation_euler' if e['omsi_kind']=='anim_rot' else 'location'
+    for fr in range(0,101,10):
+      setattr(e,ch,(-math.radians(f*fr/100) if ch=='rotation_euler' else f*fr/100,0,0));e.keyframe_insert(ch,frame=fr)
+    act=e.animation_data.action
+    for fc in act.layers[0].strips[0].channelbags[0].fcurves:
+      for k in fc.keyframe_points:k.interpolation='LINEAR'
+    t=e.animation_data.nla_tracks.new();t.name=an_;t.strips.new(an_,0,act);e.animation_data.action=None;setattr(e,ch,(0,0,0))
+# ---- the red handle on the cab door latch becomes its own part, so it can be clicked
+import bmesh
+dr=D['cab_door_noas'];b=bmesh.new();b.from_mesh(dr.data);mw=dr.matrix_world;hot=mathutils.Vector((-.143,-4.125,1.24));todo=[v for v in b.verts if (mw@v.co-hot).length<.012];part=set(todo)
+while todo:
+  for ed in todo.pop().link_edges:
+    o_=ed.other_vert(ed.verts[0]) if ed.verts[0] in part else ed.verts[0]
+    for v in ed.verts:
+      if v not in part: part.add(v);todo.append(v)
+sel=[f for f in b.faces if all(v in part for v in f.verts)];idx={f.index for f in sel};b.free()
+ha=dr.copy();ha.data=dr.data.copy();ha.name='cab_door_handle'
+for c_ in dr.users_collection: c_.objects.link(ha)
+kind['cab_door_handle']=kind['cab_door_noas']
+for x_,keep in((ha,True),(dr,False)):
+  if x_ is dr: x_.data=x_.data.copy()
+  b=bmesh.new();b.from_mesh(x_.data);b.faces.ensure_lookup_table();bmesh.ops.delete(b,geom=[f for f in b.faces if (f.index in idx)!=keep],context='FACES');b.to_mesh(x_.data);b.free()
+bb=[mw@v.co for v in ha.data.vertices];print('HANDLE faces',len(ha.data.polygons),[(round(min(p[i] for p in bb),3),round(max(p[i] for p in bb),3)) for i in range(3)])
+# ---- Hanover panel: one screen picture per destination, and the four keys that are only painted on
+sc=D['panel_ibistext'];CELL=(512,128);NC=len(DESTINATIONS)+1
+at=Image.new('RGB',(2048,2048),(130,165,5));lt=Image.new('RGB',(2048,2048),(75,92,0))
+for i,(name,num) in enumerate(DESTINATIONS+[('','')]):
+  x,y=(i%4)*CELL[0],(i//4)*CELL[1]
+  for im,ink in((at,(12,22,4)),(lt,(4,7,0))):
+    d_=ImageDraw.Draw(im)
+    if name: d_.text((x+16,y+8),f'{i:02d} {name}',font=ImageFont.truetype(FONT,44),fill=ink)
+    else: d_.text((x+16,y+12),'> ON SIGN',font=ImageFont.truetype(FONT,36),fill=ink)
+at.save(TX+'bus_lcd.png');lt.save(TX+'bus_lcd_lit.png')
+lm=bpy.data.materials.new('bus_lcd');lm['omsi_light_var']='lcd';lm.use_nodes=True;used.add(lm)
+setp(lm,material_type='msfs_standard',base_color_texture=bpy.data.images.load(TX+'bus_lcd.png'),emissive_texture=bpy.data.images.load(TX+'bus_lcd_lit.png'),emissive_factor=(1,1,1),emissive_scale=1,roughness_factor=.3,metallic_factor=0)
+ec_=D['eric_controller'];n_=max(ec_.data.polygons,key=lambda p:p.area).normal.copy();n_=(ec_.matrix_world.to_3x3()@n_).normalized()
+W_=[(sc.matrix_world@sc.data.vertices[sc.data.loops[l].vertex_index].co,tuple(sc.data.uv_layers.active.data[l].uv)) for p in sc.data.polygons for l in p.loop_indices]
+def plane(pts):   # position on a flat panel from its texture position
+  import numpy as np
+  A=np.array([[u,v,1] for _,(u,v) in pts]);B=np.array([list(p) for p,_ in pts]);S_=np.linalg.lstsq(A,B,rcond=None)[0];return lambda u,v:mathutils.Vector(np.array([u,v,1])@S_)
+def quad(name,at_,uvs,mat,lift):
+  me=bpy.data.meshes.new(name);me.from_pydata([p+n_*lift for p in at_],[],[(0,1,2,3)]);me.update()
+  if me.polygons[0].normal.dot(n_)<0: me.flip_normals()
+  u_=me.uv_layers.new(name='UVMap')
+  for l in me.loops: u_.data[l.index].uv=uvs[l.vertex_index]
+  me.materials.append(mat);o=bpy.data.objects.new(name,me);C['Bus shared'].objects.link(o);kind[name]='int'
+sq=((0,0),(1,0),(1,1),(0,1));P_=plane(W_)
+for i in range(NC):
+  x,y=(i%4)*CELL[0],(i//4)*CELL[1];last=i==NC-1;h=.5 if last else 1
+  quad('lcd_ok' if last else f'lcd_{i:02d}',[P_(a,b*h) for a,b in sq],[((x+a*CELL[0])/2048,1-(y+(1-b)*CELL[1]*h)/2048) for a,b in sq],lm,.0009 if last else .0006)
+bpy.data.objects.remove(sc,do_unlink=True);kind.pop('panel_ibistext',None)
+fl=[p for p in ec_.data.polygons if (ec_.matrix_world.to_3x3()@p.normal).normalized().dot(n_)>.999 and p.area>1e-4]
+P_=plane([(ec_.matrix_world@ec_.data.vertices[ec_.data.loops[l].vertex_index].co,tuple(ec_.data.uv_layers.active.data[l].uv)) for p in fl for l in p.loop_indices])
+for k,u,v in(('x',.758,.677),('y',.861,.677),('i',.861,.364),('f',.758,.206)):
+  q=[(u+(a-.5)*.084,v+(b-.5)*.13) for a,b in sq];quad('eric_key_'+k,[P_(*c_) for c_ in q],q,ec_.data.materials[0],.0004)
 # ---- suspension: wheels move with the spring compression MSFS reports (0-100% of travel)
 import suspension as SU
 for var,an_ in(('Axle_Suspension_0_L','susp_front_left'),('Axle_Suspension_0_R','susp_front_right'),('Axle_Suspension_1_L','susp_rear_left'),('Axle_Suspension_1_R','susp_rear_right')):
@@ -198,7 +256,7 @@ for o in D:
     for t in o.animation_data.nla_tracks: t.mute=False
 sw=D['steering_wheel'].parent
 for t in sw.animation_data.nla_tracks: t.name='steering_wheel'
-KEEP=re.compile('dest_|MIRROR|ticketer|eric|light|lamp|indicator|button|display|needle|mirror|vollmatrix|gear_sel|lever|stalk|switch|handbrake|stopping|badge')
+KEEP=re.compile('dest_|lcd_|eric_key|panel_ibis|drivers_seat|MIRROR|ticketer|eric|light|lamp|indicator|button|display|needle|mirror|vollmatrix|gear_sel|lever|stalk|switch|handbrake|stopping|badge')
 for k in('ext','int'):
   L=[o for o in D if o.type=='MESH' and kind[o.name]==k and not o.parent and 'omsi_click' not in o and not KEEP.search(o.name)]
   bpy.ops.object.select_all(action='DESELECT')

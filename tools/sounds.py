@@ -39,7 +39,14 @@ for i,(b,p) in enumerate(LOAD,9): loop(f'custom_ground_sound_{i:02d}',f'bus_engi
 for i,(n,v,p) in enumerate(RETARD,1): loop(f'custom_rain_sound_{i:02d}',f'bus_retarder_{n}',f'Voith/retarder-{n}.wav',4,'','Retarder',curve('Pitch',DIM_SPEED,((v*.5,.5),(v,1),(v*2,2)))+curve('Volume',DIM_SPEED,[(a,loud(g)) for a,g in p]))
 loop('custom_rain_sound_06','bus_road','Road_Noise.wav',5,'','Rolling',curve('Pitch',DIM_SPEED,((8,.1),(40,.5),(80,1),(100,1.25)))+curve('Volume',DIM_SPEED,[(v,loud(g)) for v,g in((0,0),(5,.12),(15,.3),(30,.55),(50,.8),(80,1))]))
 loop('custom_rain_sound_07','bus_reversing','Reverse_beeper.wav',4,'','Reversing','')
+loop('custom_rain_sound_08','bus_idle_in_gear','Voith/idle2.wav',2,'','InGear','')
 loop('custom_misc_sound_09','bus_starter',E+'exterior/Cummins_ISB4_on_2.wav',3,'','Starter','')
+loop('custom_sound_07','bus_window_moving','Cab_Window_mov.wav',1.5,'Inside','Window','')
+loop('custom_sound_08','bus_blind_moving','Sunblind_loop.wav',1.5,'Inside','Blind','')
+shot('custom_sound_09','bus_cab_door_open','Cabdoor_open.wav',1,'','CabOpen',9)
+shot('custom_sound_10','bus_cab_door_close','Cabdoor_close.wav',1,'','CabClose',9)
+shot('custom_instrument_sound_09','bus_panel_key','IBIS_piep.wav',.6,'Inside','PanelKey',9)
+shot('custom_instrument_sound_10','bus_sign_change','Matrix_Destination.wav',.5,'','SignChange',12)
 shot('custom_misc_sound_10','bus_engine_fires',E+'exterior/Cummins_ISB4_on_3.wav',1.6,'','EngineOn',9)
 shot('custom_misc_sound_11','bus_engine_stops_out',E+'exterior/Cummins_ISB4_off.wav',2,'Outside','EngineOff',9)
 shot('custom_misc_sound_12','bus_engine_stops_in',E+'interior/Cummins_ISB4_off_int.wav',2.5,'Inside','EngineOff',14)
@@ -58,7 +65,7 @@ shot('custom_instrument_sound_07','bus_indicator','indicator_on.wav',.6,'Inside'
 shot('custom_instrument_sound_08','bus_ignition','Ignition.wav',1.5,'Inside','PowerOn',10)
 shot('custom_sound_06','bus_air_release','Air_Release_ext.wav',.7,'Outside','AirOff',9)
 def place(f):
-  for key,node,near in(('engine','SND_ENGINE',6),('starter','SND_ENGINE',6),('retarder','SND_ENGINE',8),('reversing','SND_REAR',12),('air','SND_AIR',8),('road','SND_TYRES',10),('door','SND_DOOR',5),('handbrake_on_out','SND_AIR',8),('handbrake','SND_LEVER',2)):
+  for key,node,near in(('cab_door','SND_LEVER',4),('window','SND_LEVER',2),('engine','SND_ENGINE',6),('starter','SND_ENGINE',6),('retarder','SND_ENGINE',8),('idle_in_gear','SND_ENGINE',8),('reversing','SND_REAR',12),('air','SND_AIR',8),('road','SND_TYRES',10),('door','SND_DOOR',5),('handbrake_on_out','SND_AIR',8),('handbrake','SND_LEVER',2)):
     if key in f: return node,near
   return 'SND_DASH',2
 def convert(out):
@@ -82,9 +89,9 @@ def triggers(blink):
    ('(L:BUS_DoorTarget, bool) (L:BUS_DoorPos, number) 0 > and',['DoorOpen'],[]),('(L:BUS_DoorTarget, bool) ! (L:BUS_DoorPos, number) 0 > and',['DoorClose'],[]),
    ('(L:BUS_DoorPos, number) 99 >',['DoorOpened'],[]),('(L:BUS_DoorPos, number) 1 <',['DoorClosed'],[]),
    ('(A:BRAKE PARKING POSITION, bool)',['ParkOn','ParkOn2'],['ParkOff']),('(L:BUS_Selector, number) 1 ==',['GearButton'],[]),('(L:BUS_Selector, number) 2 ==',['GearButton'],[]),('(L:BUS_Selector, number) 0 ==',['GearNeutral'],[]),
-   sw('(L:BUS_LightMode, number) 0 >'),sw('(L:BUS_LightMode, number) 1 >'),sw('(L:BUS_Fog, bool)'),sw('(L:BUS_LightCab, bool)'),sw('(L:BUS_LightLower, bool)'),sw('(L:BUS_Hazard, bool)'),(blink,['Tick'],[]),('(L:BUS_Compressor, bool)',[],['AirOff'])]
+   sw('(L:BUS_LightMode, number) 0 >'),sw('(L:BUS_LightMode, number) 1 >'),sw('(L:BUS_Fog, bool)'),sw('(L:BUS_LightCab, bool)'),sw('(L:BUS_LightLower, bool)'),sw('(L:BUS_Hazard, bool)'),(blink,['Tick'],[]),('(L:BUS_CabDoor, bool)',['CabOpen'],['CabClose']),('(L:BUS_Key, bool)',['PanelKey'],['PanelKey']),('(L:BUS_Sent, bool)',['SignChange'],['SignChange']),('(L:BUS_Compressor, bool)',[],['AirOff'])]
   names=list(dict.fromkeys(n for _,a,b in WATCH for n in a+b))
-  first='0 (>L:BUS_SndReady, number) '+' '.join(f'0 (>L:BUS_Snd{n}, number)' for n in names+['Engine','Retarder','Rolling','Reversing','Starter'])+' '+' '.join(f'-1 (>L:BUS_Dim{d}, number)' for d in(DIM_RPM,DIM_LOAD,DIM_SPEED))
+  first='0 (>L:BUS_SndReady, number) '+' '.join(f'0 (>L:BUS_Snd{n}, number)' for n in names+['Engine','Retarder','Rolling','Reversing','Starter','Window','Blind','InGear'])+' '+' '.join(f'-1 (>L:BUS_Dim{d}, number)' for d in(DIM_RPM,DIM_LOAD,DIM_SPEED))
   run=['(L:BUS_SndReady, number) 1 + 60 min (>L:BUS_SndReady, number)']          # nothing clicks while the bus is loading
   run+=[f'(L:BUS_Snd{n}, number) 1 - 0 max (>L:BUS_Snd{n}, number)' for n in names]
   for i,(c,up,down) in enumerate(WATCH):
@@ -94,6 +101,9 @@ def triggers(blink):
   run+=['(L:BUS_RPM, number) 250 > (>L:BUS_SndEngine, number)',f'(A:GENERAL ENG STARTER:1, bool) {ENG} ! and (>L:BUS_SndStarter, number)',
    f'(L:BUS_Selector, number) 2 == {BAT} and (>L:BUS_SndReversing, number)','(L:BUS_v, number) abs 1 > (>L:BUS_SndRolling, number)',
    '(A:BRAKE LEFT POSITION, position) (A:BRAKE RIGHT POSITION, position) max 0.05 > (L:BUS_v, number) 3 > and (L:BUS_Selector, number) 1 == and (L:BUS_Gear, number) 1 > and (>L:BUS_SndRetarder, number)']
+  # gearbox hum while stopped in gear; the Voith lets go by itself when held on the foot brake
+  run+=['(L:BUS_RPM, number) 400 > (L:BUS_Selector, number) 0 > and (L:BUS_v, number) abs 1.5 < and (A:BRAKE LEFT POSITION, position) (A:BRAKE RIGHT POSITION, position) max 0.2 < and (>L:BUS_SndInGear, number)']
+  run+=['(L:BUS_WindowT, number) (L:BUS_WindowPos, number) - abs 1 > (>L:BUS_SndWindow, number)','(L:BUS_BlindFrontT, number) (L:BUS_BlindFrontPos, number) - abs 1 > (L:BUS_BlindSideT, number) (L:BUS_BlindSidePos, number) - abs 1 > or (>L:BUS_SndBlind, number)']
   for d,c in((DIM_RPM,f'(L:BUS_RPM, number) {RPM0} max {RPM1} min {RPM0} / ln {100/math.log(RPM1/RPM0):.3f} *'),(DIM_LOAD,'(L:BUS_Pedal, number) 100 *'),(DIM_SPEED,'(L:BUS_v, number) abs 3.6 * 100 min')):
     run.append(f'{c} (L:BUS_Dim{d}, number) - abs 0.4 > if{{ {c} (>L:BUS_Dim{d}, number) (L:BUS_Dim{d}, number) {d} (>K:2:LIGHT_POTENTIOMETER_SET) }}')
   return first,'\n\t\t\t\t\t'.join(run)

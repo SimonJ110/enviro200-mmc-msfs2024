@@ -4,7 +4,6 @@
 - [ ] **Avatar:** leaving the driver's seat puts the avatar underground. Spawn it on board instead, on the front ramp area just inside the entrance door. (Lead: a `SPAWN_EXTERIOR` node in `navigation_graph_pilot.cfg`.)
 - [ ] **Emergency door buttons:** make them work in avatar (walk-around) mode, so the doors can be opened from inside and outside on foot.
 - [ ] **Driver's seat:** click the seat to enter or leave the cab, moving between driving and walking around on board.
-- [ ] **Cab door:** click the red handle on the latch to open and close the driver's cab door. (OMSI has the swing, 80 degrees, and open and close sounds.)
 - [ ] **Kneeling:** the up/down bus button (`dashboard_button_22_a` up, `dashboard_button_22_b` down) lowers the bus for boarding. In OMSI it takes 5 s to go down, 2.5 s to rise, and cancels when the parking brake is released.
 
 ## Waiting for test results
@@ -31,7 +30,9 @@
 - [x] Cab light switch
 - [ ] Lower saloon switch works all saloon lights (upper switch is redundant)
 - [ ] Parking brake lever
-- [ ] Destination buttons
+- [ ] Hanover panel: full keypad and live screen set the destination
+- [ ] Cab door handle, cab window and both sun blinds (mouse wheel)
+- [ ] On foot: emergency door buttons, and the driver's seat to sit down or get up
 
 ## Later
 - [ ] More sounds: horn, turbo, brake squeal, wipers, kneeling, ramp, stop bell
