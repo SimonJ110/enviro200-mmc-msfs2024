@@ -17,7 +17,8 @@
 - [x] Side and rear indicators
 - [x] Headlights and front indicators
 - [x] Side lights no longer make the whole interior and body glow
-- [ ] Cab, entrance and saloon lamps light the area around them
+- [ ] (Paused) Cab, entrance and saloon lamps light the area around them: own light effects on recognition, wing and logo circuits, not yet seen in the sim
+- [ ] (Paused) Destination display more orange at night, if wanted
 - [x] Headlight flare lines up with the glass
 - [ ] Front indicators amber, not yellow
 - [ ] Entrance and cab lights with doors open and side lights on
