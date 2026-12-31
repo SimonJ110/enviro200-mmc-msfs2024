@@ -124,6 +124,15 @@ for n,an_ in(('dashboard_needle_speed','needle_speed'),('dashboard_needle_revs',
   for fc in act.layers[0].strips[0].channelbags[0].fcurves:
     for k in fc.keyframe_points:k.interpolation='LINEAR'
   t=e.animation_data.nla_tracks.new();t.name=an_;t.strips.new(an_,0,act);e.animation_data.action=None;e.rotation_euler=(0,0,0)
+# ---- suspension: wheels move with the spring compression MSFS reports (0-100% of travel)
+import suspension as SU
+for var,an_ in(('Axle_Suspension_0_L','susp_front_left'),('Axle_Suspension_0_R','susp_front_right'),('Axle_Suspension_1_L','susp_rear_left'),('Axle_Suspension_1_R','susp_rear_right')):
+  e=next(o for o in D if o.get('omsi_var')==var)
+  for fr,up in((0,SU.WHEEL_EXTENDED),(100,SU.WHEEL_COMPRESSED)): e.location=(-up,0,0);e.keyframe_insert('location',frame=fr)   # local X points down
+  act=e.animation_data.action
+  for fc in act.layers[0].strips[0].channelbags[0].fcurves:
+    for k in fc.keyframe_points:k.interpolation='LINEAR'
+  t=e.animation_data.nla_tracks.new();t.name=an_;t.strips.new(an_,0,act);e.animation_data.action=None
 # ---- nodes: clean names, join plain scenery parts
 for o in D:
   if o.animation_data:

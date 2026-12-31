@@ -19,6 +19,8 @@ FT=1/.3048
 # The OMSI model has its origin at road level. Aircraft have it near the centre of gravity, and MSFS spawns the
 # vehicle and the avatar from that, so the whole bus is lowered by RISE and every height below is measured from there.
 RISE=.969375
+import suspension as SU
+ROAD=RISE-SU.SETTLE        # height of the origin above the road once the bus has settled on its springs
 # ------------------------------------------------------------ project files
 w(f'{OUT}/Enviro200MMC_Project.xml',f'''<?xml version="1.0" encoding="utf-8"?>
 <Project Version="2" Name="Enviro200MMC_Project" FolderName="Packages" MetadataFolderName="PackagesMetadata">
@@ -82,7 +84,7 @@ ch={}
 ch.update({'max_gross_weight':f'{12960*lb:.0f}','empty_weight':f'{m*lb:.0f}','reference_datum_position':'0, 0, 0',
  'empty_weight_CG_position':f'{(-3.705169+.4*6.467935)*FT:.2f}, 0, 0',
  'empty_weight_pitch_MOI':f'{m*(L_**2+H_**2)/12*slug:.0f}','empty_weight_roll_MOI':f'{m*(W_**2+H_**2)/12*slug:.0f}','empty_weight_yaw_MOI':f'{m*(L_**2+W_**2)/12*slug:.0f}',
- 'max_number_of_stations':'2','static_pitch':'0','static_cg_height':f'{RISE*FT:.2f}','gear_system_type':'4',
+ 'max_number_of_stations':'2','static_pitch':'0','static_cg_height':f'{ROAD*FT:.3f}','gear_system_type':'4',
  'LeftMain':'-3, -2, -1.5, 29, 0','RightMain':'-3, 2, -1.5, 29, 0',
  'wing_incidence':'0','wing_camber':'0.1','wing_pos_apex_vert':'0','htail_pos_vert':'0','vtail_pos_vert':'0.5','fuselage_center_pos':'-3.6, 0, 0',
  'spoiler_limit':'1','spoiler_extension_time':'0.5','spoiler_handle_available':'1',
@@ -91,10 +93,10 @@ ch.update({'max_gross_weight':f'{12960*lb:.0f}','empty_weight':f'{m*lb:.0f}','re
 s=re.sub(r'(?m)^(station_load|point)\.\d+[ \t]*=.*\n','',s);s=re.sub(r'(?m)^flaps-position\.\d+[ \t]*=.*\n?','',s)
 s=edit(s,ch)
 # contact points: class,lon,lat,vert, damage(0=never), brake, radius, steer, static comp, max/static, damping, ext, retr, sound, limits
-r=.419*FT;sc=.2;LOAD=.66;wv=f'{-RISE*FT-sc*LOAD:.3f}';  # springs are sized for the full weight, so an empty bus only squashes them about 66%
+r=.419*FT;sc=f'{SU.STATIC*FT:.3f}';wv=f'{-(ROAD+SU.EMPTY)*FT:.3f}';  # contact points are where the wheels hang with the springs extended
 fz,rz=2.762766*FT,-3.705169*FT;fx,rx=1.084*FT,.941*FT
-pts=[('Wheel_FL',f'1, {fz:.3f}, {-fx:.3f}, {wv}, 3000, 1, {r:.3f}, 40, {sc}, 2.5, 0.7, 3, 3, 2, 0, 0'),('Wheel_FR',f'1, {fz:.3f}, {fx:.3f}, {wv}, 3000, 2, {r:.3f}, 40, {sc}, 2.5, 0.7, 3, 3, 3, 0, 0'),
-     ('Wheel_RL',f'1, {rz:.3f}, {-rx:.3f}, {wv}, 3000, 1, {r:.3f}, 0, {sc}, 2.5, 0.7, 3, 3, 2, 0, 0'),('Wheel_RR',f'1, {rz:.3f}, {rx:.3f}, {wv}, 3000, 2, {r:.3f}, 0, {sc}, 2.5, 0.7, 3, 3, 3, 0, 0')]
+pts=[('Wheel_FL',f'1, {fz:.3f}, {-fx:.3f}, {wv}, 3000, 1, {r:.3f}, 40, {sc}, {SU.RATIO}, 0.7, 3, 3, 2, 0, 0'),('Wheel_FR',f'1, {fz:.3f}, {fx:.3f}, {wv}, 3000, 2, {r:.3f}, 40, {sc}, {SU.RATIO}, 0.7, 3, 3, 3, 0, 0'),
+     ('Wheel_RL',f'1, {rz:.3f}, {-rx:.3f}, {wv}, 3000, 1, {r:.3f}, 0, {sc}, {SU.RATIO}, 0.7, 3, 3, 2, 0, 0'),('Wheel_RR',f'1, {rz:.3f}, {rx:.3f}, {wv}, 3000, 2, {r:.3f}, 0, {sc}, {SU.RATIO}, 0.7, 3, 3, 3, 0, 0')]
 for h,nm in((1.0,'Low'),(9.6,'Roof')):
   for z in(17,-20.4):
     for x in(-4,4): pts.append((f'Body_{nm}_{"F" if z>0 else "R"}{"L" if x<0 else "R"}',f'2, {z}, {x}, {h-RISE*FT:.2f}, 3000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0'))
@@ -186,7 +188,9 @@ def parts(model,have):
     if nd.startswith('dest_'):
       b+=tpl('ASOBO_GT_Visibility_Code',VISIBILITY_CODE=f'(L:BUS_Destination, number) {int(nd[5:])} ==')+tpl('ASOBO_GT_Material_Emissive_Code',EMISSIVE_CODE=BAT)
     elif nd in lamps:
-      v=[x for x in lamps[nd]['vars'] if x is not None];b+=tpl('ASOBO_GT_Material_Emissive_Code',EMISSIVE_CODE=SPECIAL.get(nd) or (LAMP.get(v[0],'0') if v else '0'))
+      v=[x for x in lamps[nd]['vars'] if x is not None];code=SPECIAL.get(nd) or (LAMP.get(v[0],'0') if v else '0')
+      if nd.startswith('dashboard_indicator_'): code+=f' (L:BUS_SweepT, number) 0 > {BAT} and or'   # bulb check at switch-on
+      b+=tpl('ASOBO_GT_Material_Emissive_Code',EMISSIVE_CODE=code)
     if nd in('ext_lights_brake_115','ext_lights_indicator_left_rear_115','ext_lights_indicator_right_rear_115'): b+=tpl('ASOBO_GT_Visibility_Code',VISIBILITY_CODE=LAMP[lamps[nd]['vars'][0]])
     if model=='int' and nd in CLICK: b+=tpl('ASOBO_GT_Interaction_LeftSingle_Code',NODE_ID=nd,LEFT_SINGLE_CODE=CLICK[nd][0],TOOLTIPID=CLICK[nd][1])
     if b: o+=comp(nd,b)
@@ -196,6 +200,7 @@ CONTROLS='''\t\t<Component ID="BUS_Controls">
 				<UPDATE_ONCE>True</UPDATE_ONCE>
 				<UPDATE_CODE>
 					0 (&gt;L:BUS_DoorTarget, bool) 0 (&gt;L:BUS_DoorPos, number) 0 (&gt;L:BUS_Hazard, bool) 0 (&gt;L:BUS_Signal, number) 0 (&gt;L:BUS_Destination, number)
+					0 (&gt;L:BUS_SweepT, number) 0 (&gt;L:BUS_Sweep, number) (A:ELECTRICAL MASTER BATTERY, bool) (&gt;L:BUS_LastBattery, bool)
 					(A:FLAPS HANDLE INDEX, number) (&gt;L:BUS_LastFlaps, number)
 					(A:SPOILERS HANDLE POSITION, percent) 50 &gt; (&gt;L:BUS_LastSpoiler, bool)
 				</UPDATE_CODE>
@@ -203,6 +208,10 @@ CONTROLS='''\t\t<Component ID="BUS_Controls">
 			<UseTemplate Name="ASOBO_GT_Update">
 				<FREQUENCY>30</FREQUENCY>
 				<UPDATE_CODE>
+					(L:BUS_SweepT, number) 0.0333 - 0 max (&gt;L:BUS_SweepT, number)
+					(A:ELECTRICAL MASTER BATTERY, bool) (L:BUS_LastBattery, bool) ! and if{ 2.4 (&gt;L:BUS_SweepT, number) }
+					(A:ELECTRICAL MASTER BATTERY, bool) (&gt;L:BUS_LastBattery, bool)
+					1 (L:BUS_SweepT, number) 1.2 - abs 1.2 / - 0 max 100 * (&gt;L:BUS_Sweep, number)
 					(A:FLAPS HANDLE INDEX, number) (L:BUS_LastFlaps, number) == ! if{
 						(A:FLAPS HANDLE INDEX, number) (&gt;L:BUS_LastFlaps, number)
 						(L:BUS_LastFlaps, number) (&gt;L:BUS_Selector, number)
@@ -233,8 +242,8 @@ def model(guid,lods,body): return f'''<?xml version="1.0" encoding="utf-8"?>
 '''
 G=lambda n_:str(uuid.uuid5(uuid.NAMESPACE_URL,'enviro200mmc-'+n_))
 wheel=lambda side:f'(A:{side} WHEEL ROTATION ANGLE, radians) 15.9155 * 100 %'
-ext=CONTROLS+drv+anim('door_front',DOOR)+anim('door_rear',DOOR)+anim('steering_left',STEER)+anim('steering_right',STEER)+''.join(anim('wheel_'+a,wheel(b),True) for a,b in(('front_left','LEFT'),('rear_left','LEFT'),('front_right','RIGHT'),('rear_right','RIGHT')))+anim('wheelchair_ramp','0')+anim('wiper_left','0')+anim('wiper_right','0')+parts('ext',nodes('BUS_E200MMC_LOD0.gltf'))
-tacho='(L:BUS_v, number) abs 3.6 * 129 / 100 * 100 min';rev='(L:BUS_RPM, number) 3000 / 100 * 100 min'
+ext=CONTROLS+drv+anim('door_front',DOOR)+anim('door_rear',DOOR)+anim('steering_left',STEER)+anim('steering_right',STEER)+''.join(anim('wheel_'+a,wheel(b),True) for a,b in(('front_left','LEFT'),('rear_left','LEFT'),('front_right','RIGHT'),('rear_right','RIGHT')))+''.join(anim('susp_'+a,f'(A:CONTACT POINT COMPRESSION:{i}, percent)') for i,a in enumerate(('front_left','front_right','rear_left','rear_right')))+anim('wheelchair_ramp','0')+anim('wiper_left','0')+anim('wiper_right','0')+parts('ext',nodes('BUS_E200MMC_LOD0.gltf'))
+tacho='(L:BUS_v, number) abs 3.6 * 129 / 100 * 100 min (L:BUS_Sweep, number) max';rev='(L:BUS_RPM, number) 3000 / 100 * 100 min (L:BUS_Sweep, number) max'
 inn=anim('door_front',DOOR)+anim('door_rear',DOOR)+anim('steering_wheel',STEER)+anim('needle_speed',tacho)+anim('needle_revs',rev)+parts('int',nodes('BUS_E200MMC_INT_LOD0.gltf'))
 w(C+'/model/BUS_E200MMC.xml',model(G('ext'),[('BUS_E200MMC_LOD0.gltf',25),('BUS_E200MMC_LOD1.gltf',8),('BUS_E200MMC_LOD2.gltf',0.5)],ext))
 w(C+'/model/BUS_E200MMC_INT.xml',model(G('int'),[('BUS_E200MMC_INT_LOD0.gltf',20),('BUS_E200MMC_INT_LOD1.gltf',4)],inn))

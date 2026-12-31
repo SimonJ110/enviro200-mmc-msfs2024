@@ -6,8 +6,9 @@
 - [ ] **Driver's seat:** click the seat to enter or leave the cab, moving between driving and walking around on board.
 
 ## Waiting for test results
-- [ ] Steering wheel, dials and ride height after the latest fix
-- [ ] Driver's view height: files are right, check again after restarting MSFS
+- [x] Steering wheel and dials
+- [ ] Ride height, moving suspension and needle sweep
+- [x] Driver's view height (ChasePlane was overriding it)
 - [x] Mirrors: MSFS has no working mirror feature (scrapped by Asobo). Replaced with three rear-facing mirror views; revisit if Asobo brings it back
 - [ ] Handling, gear changes, braking and turning circle
 - [ ] Indicators, headlights and destination buttons

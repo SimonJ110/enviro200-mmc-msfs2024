@@ -77,7 +77,7 @@ for x in('BUS_E200MMC.xml','BUS_E200MMC_INT.xml'):
     for a,b in re.findall(r'texture=(\S+)\nmirror=(\S+)',open(C+'/panel/panel.cfg').read()):
       if a not in mats or b not in N: bad.append(('mirror',a,b))
 # ---- the tyres in the model must touch the ground exactly where the contact points do
-import numpy as np
+import numpy as np,suspension as SU
 def low(f,pat):
   g=json.load(open(C+'/model/'+f));par={c:i for i,q in enumerate(g['nodes']) for c in q.get('children',[])}
   def mat(i):
@@ -92,8 +92,8 @@ def low(f,pat):
 fm=open(C+'/config/flight_model.cfg').read();pt=[[float(v) for v in l.split('Properties:')[1].split(',')] for l in re.findall(r'(?m)^point\.[0-3] .*$',fm)]
 hub=low('BUS_E200MMC_LOD0.gltf','wheel_');cg=float(re.search(r'static_cg_height = ([\d.]+)',fm).group(1))*.3048
 for q in pt:
-  g_=(q[3]+q[8]*.66)*.3048
-  if abs(hub-.423-g_)>.01 or abs(g_+cg)>.01: bad.append(('ground height',round(hub-.423,3),round(g_,3),round(-cg,3)))
-print('road level: tyres',round(hub-.423,3),'wheels',round((pt[0][3]+pt[0][8]*.66)*.3048,3),'spawn',round(-cg,3))
+  g_=(q[3]+q[8]*SU.LOAD)*.3048
+  if abs(hub+SU.EMPTY-.423-g_)>.01 or abs(g_+cg)>.01: bad.append(('ground height',round(hub-.423,3),round(g_,3),round(-cg,3)))
+print('road level at rest: tyres',round(hub+SU.EMPTY-.423,3),'wheels',round((pt[0][3]+pt[0][8]*SU.LOAD)*.3048,3),'spawn',round(-cg,3))
 print('xml files',n,'scripts run',scripts,'problems',len(bad));[print(' ',b) for b in bad[:30]]
 sys.exit(bool(bad))
