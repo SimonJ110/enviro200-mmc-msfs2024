@@ -15,8 +15,8 @@
 - [x] Driver's view height (ChasePlane was overriding it)
 - [x] Mirrors: MSFS has no working mirror feature (scrapped by Asobo). Replaced with three rear-facing mirror views; revisit if Asobo brings it back
 - [x] Sounds: engine note follows gears and revs, reversing beeper correct for the real bus
-- [ ] Sound positions (engine and starter at the back), louder beeper, tyre noise, indicator and door timing
-- [ ] Air tank dials: fill with the engine running, drop with brakes and doors, low air warning
+- [x] Sound positions (engine and starter at the back), louder beeper, tyre noise, indicator and door timing
+- [x] Air tank dials: fill with the engine running, drop with brakes and doors, low air warning
 - [ ] Handling, gear changes, braking and turning circle
 - [x] Side and rear indicators
 - [x] Headlights and front indicators

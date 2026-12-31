@@ -10,10 +10,10 @@ Tools and code for a private, personal conversion of an OMSI 2 bus into a drivab
 |---|---|
 | Import into Blender with doors, wheels, steering, wipers and ramp | Done |
 | MSFS materials, interior and exterior models, LODs | Done |
-| Engine and gearbox code | Tested in a simulation, not yet in MSFS |
-| MSFS package, flight model, contact points and cameras | First version, not yet tried in MSFS |
-| Doors, lights, dials, mirrors, 38 selectable destinations | First version, not yet tried in MSFS |
-| Sounds: engine, retarder, road, doors, switches | First version, not yet heard in MSFS |
+| Engine and gearbox code | Working in MSFS |
+| MSFS package, flight model, contact points and cameras | Working in MSFS, still being tuned |
+| Doors, lights, dials, mirrors, 38 selectable destinations | Working in MSFS, still being tuned |
+| Sounds: engine, retarder, road, doors, switches | Working in MSFS |
 | Driver's screen, ticket machine | To do |
 
 ## Contents
