@@ -183,7 +183,7 @@ for side,sg in(('left',-1),('right',1)):
   lens('ext_lights_front_side_'+side,'front_side',sg*1.0754,5.1935,.984,.043,(239,199,140),1)
   lens('ext_lights_front_main_'+side,'front_main',sg*.853,5.236,.8245,.043,(215,215,255),5)
   lens('ext_lights_front_marker_'+side,'front_marker',sg*.989,4.946,2.892,.016,(236,239,255),2)
-  lens('ext_lights_front_indicator_'+side,'lights_blinker_'+side[0],sg*.9667,5.213,.9029,.043,(255,120,0),4)
+  lens('ext_lights_front_indicator_'+side,'lights_blinker_'+side[0],sg*.9667,5.213,.9029,.043,(255,60,0),4)
 # ---- nodes: clean names, join plain scenery parts
 for o in D:
   if o.animation_data:

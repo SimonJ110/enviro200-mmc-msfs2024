@@ -17,6 +17,7 @@
 - [x] Side and rear indicators
 - [x] Headlights and front indicators
 - [ ] Side lights no longer make the whole interior and body glow
+- [ ] Headlight flare lines up with the glass; front indicators amber, not yellow
 - [ ] Entrance and cab lights with doors open and side lights on
 - [x] Light knob on the mouse wheel
 - [ ] Light knob middle click: pulls out for the rear fog light

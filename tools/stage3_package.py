@@ -119,10 +119,11 @@ s=re.sub(r'(?m)^max_number_of_stations.*$',lambda q:q.group(0)+STATIONS,s)
 w(C+'/config/flight_model.cfg',s)
 w(C+'/navigation_graph/navigation_graph_cargo.cfg',NAV_GRAPH)
 # systems: sample electrics, bus headlights
-s=rd('systems');s=re.sub(r'(?m)^lightdef\.\d+[ \t]*=.*\n','',s);z=5.32*FT
-# Index 1 for both: there is one landing circuit (main beam) and one taxi circuit (dipped). Placed just clear of the lenses.
-defs=[(5,1,-.853,.825,2),(5,1,.853,.825,2),(6,1,-1.075,.984,5),(6,1,1.075,.984,5)]
-s=edit(s,{'autopilot_available':'0','type':'0'},[('LIGHTS',[f'lightdef.{i} = Type:{t}#Index:{ix}#LocalPosition:{z:.2f},{x*FT:.2f},{(y-RISE)*FT:.2f}#LocalRotation:{rot},0,0#EffectFile:LIGHT_ASOBO_Landing#PotentiometerIndex:1' for i,(t,ix,x,y,rot) in enumerate(defs)])])
+s=rd('systems');s=re.sub(r'(?m)^lightdef\.\d+[ \t]*=.*\n','',s)
+# Index 1 for both: there is one landing circuit (main beam) and one taxi circuit (dipped). Each sits 1 cm in front of its lens, so the flare
+# lines up with the glass. type, circuit, right, height, forward (m), degrees down
+defs=[(5,1,-.853,.8245,5.246,2),(5,1,.853,.8245,5.246,2),(6,1,-1.0754,.984,5.204,5),(6,1,1.0754,.984,5.204,5)]
+s=edit(s,{'autopilot_available':'0','type':'0'},[('LIGHTS',[f'lightdef.{i} = Type:{t}#Index:{ix}#LocalPosition:{z*FT:.3f},{x*FT:.3f},{(y-RISE)*FT:.3f}#LocalRotation:{rot},0,0#EffectFile:LIGHT_ASOBO_Landing#PotentiometerIndex:1' for i,(t,ix,x,y,z,rot) in enumerate(defs)])])
 w(C+'/config/systems.cfg',s)
 # cameras: driver's eye from the OMSI bus; outside views moved clear of the body
 s=rd('cameras');s=edit(s,{},[('VIEWS',['external_camera_distance = 55 ; feet'])]);s=edit(s,{'eyepoint':f'{(3.90-.05)*FT:.2f}, {(.699-.05)*FT:.2f}, {(1.90-.22-RISE)*FT:.2f}'})
