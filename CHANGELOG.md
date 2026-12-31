@@ -32,7 +32,7 @@ First drivable, walkable version. Tested in MSFS 2024 except where noted.
 
 **On foot**
 - Walk on through the front doors, down the aisle to the back seats, and click the driver's seat to sit down.
-- Solid floor, seats, panels and cab walls. The cab door blocks the way when open, and the front doors when shut (front doors not yet confirmed in the sim).
+- Solid floor, seats, panels and cab walls. The cab door blocks the way when open, and the front doors when shut.
 - Emergency door buttons inside and outside.
 - Middle click the cab door from the driver's seat to step out.
 
