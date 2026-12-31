@@ -119,8 +119,9 @@ s=re.sub(r'(?m)^max_number_of_stations.*$',lambda q:q.group(0)+STATIONS,s)
 w(C+'/config/flight_model.cfg',s)
 w(C+'/navigation_graph/navigation_graph_cargo.cfg',NAV_GRAPH)
 # systems: sample electrics, bus headlights
-s=rd('systems');s=re.sub(r'(?m)^lightdef\.\d+[ \t]*=.*\n','',s);z=5.18*FT
-defs=[(5,1,-.95,.80,4),(5,1,.95,.80,4),(6,2,-.95,.80,9),(6,2,.95,.80,9)]
+s=rd('systems');s=re.sub(r'(?m)^lightdef\.\d+[ \t]*=.*\n','',s);z=5.32*FT
+# Index 1 for both: there is one landing circuit (main beam) and one taxi circuit (dipped). Placed just clear of the lenses.
+defs=[(5,1,-.853,.825,2),(5,1,.853,.825,2),(6,1,-1.075,.984,5),(6,1,1.075,.984,5)]
 s=edit(s,{'autopilot_available':'0','type':'0'},[('LIGHTS',[f'lightdef.{i} = Type:{t}#Index:{ix}#LocalPosition:{z:.2f},{x*FT:.2f},{(y-RISE)*FT:.2f}#LocalRotation:{rot},0,0#EffectFile:LIGHT_ASOBO_Landing#PotentiometerIndex:1' for i,(t,ix,x,y,rot) in enumerate(defs)])])
 w(C+'/config/systems.cfg',s)
 # cameras: driver's eye from the OMSI bus; outside views moved clear of the body
@@ -170,10 +171,12 @@ esc=lambda c:c.replace('&','&amp;').replace('<','&lt;').replace('>','&gt;')
 BAT='(A:ELECTRICAL MASTER BATTERY, bool)';NAV='(A:LIGHT NAV, bool)';BLINK='(E:SIMULATION TIME, second) 0.75 % 0.375 <'
 SIG=lambda s:f'(L:BUS_Hazard, bool) (L:BUS_Signal, number) {s} == or {BLINK} and {BAT} and'
 IGN='(A:GENERAL ENG COMBUSTION:1, bool)'
+# Running lights: full on their own, dimmer with the side lights, nearly out on the side that is indicating (as OMSI)
+DRL=lambda s:f'{IGN} {BAT} and (L:BUS_Hazard, bool) (L:BUS_Signal, number) {s} == or if{{ 0.1 }} els{{ {NAV} if{{ 0.4 }} els{{ 1 }} }} *'
 LAMP={'lights_stand':f'{NAV} {BAT} and','lights_rueck':f'{NAV} {BAT} and','lights_abbl':f'(A:LIGHT TAXI, bool) {BAT} and','lights_fern':f'(A:LIGHT LANDING, bool) {BAT} and',
  'lights_blinker_l':SIG(1),'lights_blinker_r':SIG(2),'lights_warnblinkgeber':f'(L:BUS_Hazard, bool) {BLINK} and {BAT} and',
  'lights_brems':f'(A:BRAKE LEFT POSITION, position) (A:BRAKE RIGHT POSITION, position) max 0.05 > {BAT} and','lights_rueckfahr':f'(L:BUS_Selector, number) 2 == {BAT} and',
- 'DRL_l_full':f'{IGN} {BAT} and','DRL_r_full':f'{IGN} {BAT} and','lights_beleuchtung_unterdeck':f'(A:LIGHT CABIN, bool) {BAT} and','lights_beleuchtung_oberdeck':f'(A:LIGHT CABIN, bool) {BAT} and',
+ 'DRL_l_full':DRL(1),'DRL_r_full':DRL(2),'front_dipped':f'(A:LIGHT TAXI, bool) {BAT} and','front_main':f'(A:LIGHT LANDING, bool) {BAT} and','front_side':f'{NAV} {BAT} and (A:LIGHT TAXI, bool) ! and','front_marker':f'{NAV} {BAT} and','lights_beleuchtung_unterdeck':f'(A:LIGHT CABIN, bool) {BAT} and','lights_beleuchtung_oberdeck':f'(A:LIGHT CABIN, bool) {BAT} and',
  'did_saloon-lights-1':f'(A:LIGHT CABIN, bool) {BAT} and','did_saloon-lights-2':f'(A:LIGHT CABIN, bool) {BAT} and','elec_busbar_main_sw':BAT,'did_engine-on':f'{IGN} {BAT} and',
  'cockpit_light_feststellbremse':f'(A:BRAKE PARKING POSITION, bool) {BAT} and','cockpit_light_batterie':f'{IGN} ! {BAT} and',
  'cockpit_tuertaster1':f'(L:BUS_DoorPos, number) 50 > {BAT} and','cockpit_tuertaster2':f'(L:BUS_DoorPos, number) 50 > {BAT} and','':f'{BAT} 0.6 *'}
@@ -205,7 +208,7 @@ def parts(model,have):
       v=[x for x in lamps[nd]['vars'] if x is not None];code=SPECIAL.get(nd) or (LAMP.get(v[0],'0') if v else '0')
       if nd.startswith('dashboard_indicator_'): code+=f' (L:BUS_SweepT, number) 0 > {BAT} and or'   # bulb check at switch-on
       b+=tpl('ASOBO_GT_Material_Emissive_Code',EMISSIVE_CODE=code)
-    if nd in('ext_lights_brake_115','ext_lights_indicator_left_rear_115','ext_lights_indicator_right_rear_115'): b+=tpl('ASOBO_GT_Visibility_Code',VISIBILITY_CODE=LAMP[lamps[nd]['vars'][0]])
+    if nd in('ext_lights_brake_115','ext_lights_indicator_left_rear_115','ext_lights_indicator_right_rear_115') or nd.startswith('ext_lights_front_'): b+=tpl('ASOBO_GT_Visibility_Code',VISIBILITY_CODE=LAMP[lamps[nd]['vars'][0]])
     if model=='int' and nd in CLICK: b+=tpl('ASOBO_GT_Interaction_LeftSingle_Code',NODE_ID=nd,LEFT_SINGLE_CODE=CLICK[nd][0],TOOLTIPID=CLICK[nd][1])
     if b: o+=comp(nd,b)
   return o

@@ -133,6 +133,32 @@ for var,an_ in(('Axle_Suspension_0_L','susp_front_left'),('Axle_Suspension_0_R',
   for fc in act.layers[0].strips[0].channelbags[0].fcurves:
     for k in fc.keyframe_points:k.interpolation='LINEAR'
   t=e.animation_data.nla_tracks.new();t.name=an_;t.strips.new(an_,0,act);e.animation_data.action=None
+# ---- front lamps: OMSI draws these as light flares with no geometry, so each gets a glowing lens just in front of the glass.
+# Positions and colours are from e200mmc_115.cfg. Forward is -Y and the bus's right is -X here.
+def lens(name,var,x,y,z,r,rgb,scale):
+  n=24;v=[(-x,-y,z)];f=[]
+  for ring in range(1,4):
+    for i in range(n): a=2*math.pi*i/n;v.append((-x+r*ring/3*math.cos(a),-y,z+r*ring/3*math.sin(a)))
+  for i in range(n):
+    j=(i+1)%n;f.append((0,1+i,1+j))
+    for k in range(2): a,b=1+k*n,1+(k+1)*n;f+=[(a+i,b+i,b+j),(a+i,b+j,a+j)]
+  me=bpy.data.meshes.new(name);me.from_pydata(v,[],f);uv=me.uv_layers.new(name='UVMap')
+  for l in me.loops: c=me.vertices[l.vertex_index].co;uv.data[l.index].uv=(.5+(c.x+x)/r*.49,.5+(c.z-z)/r*.49)
+  mt=bpy.data.materials.get('lamp_'+var)
+  if not mt:
+    img=Image.new('RGB',(64,64))
+    for a in range(64):
+      for b in range(64): q=min(1,math.hypot(a-31.5,b-31.5)/31.5);img.putpixel((a,b),tuple(round(c*(1-.45*q*q)) for c in rgb))
+    img.save(TX+f'lamp_{var}.png');t=bpy.data.images.load(TX+f'lamp_{var}.png')
+    mt=bpy.data.materials.new('lamp_'+var);mt.use_nodes=True;mt['omsi_light_var']=var;used.add(mt)
+    setp(mt,material_type='msfs_standard',base_color_factor=(.02,.02,.02,1),emissive_texture=t,emissive_factor=(1,1,1),emissive_scale=scale,roughness_factor=.4,metallic_factor=0)
+  me.materials.append(mt);o=bpy.data.objects.new(name,me);C['Bus shared'].objects.link(o);kind[name]='ext'
+for side,sg in(('left',-1),('right',1)):
+  lens('ext_lights_front_dipped_'+side,'front_dipped',sg*1.0754,5.194,.984,.043,(224,251,255),5)
+  lens('ext_lights_front_side_'+side,'front_side',sg*1.0754,5.1935,.984,.043,(239,199,140),1)
+  lens('ext_lights_front_main_'+side,'front_main',sg*.853,5.236,.8245,.043,(215,215,255),5)
+  lens('ext_lights_front_marker_'+side,'front_marker',sg*.989,4.946,2.892,.016,(236,239,255),2)
+  lens('ext_lights_front_indicator_'+side,'lights_blinker_'+side[0],sg*.9667,5.213,.9029,.043,(255,120,0),4)
 # ---- nodes: clean names, join plain scenery parts
 for o in D:
   if o.animation_data:

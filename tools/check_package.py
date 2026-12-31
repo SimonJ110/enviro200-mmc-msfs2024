@@ -103,5 +103,10 @@ bad+=[('tablet station',x) for x in secs if x[1] not in names or x[0] not in gra
 total=float(re.search(r'(?m)^empty_weight = ([\d.]+)',fm).group(1))+350+sum(int(x[2]) for x in secs);print('fully loaded',round(total/2.20462),'kg')
 if len({x[2] for x in secs})!=1: bad.append(('uneven areas, MSFS loads them equally',secs))
 if total>float(re.search(r'max_gross_weight = ([\d.]+)',fm).group(1)): bad.append(('overweight when full',total))
+# ---- every outside light needs a circuit with the same type and number, or it never gets power
+sy=open(C+'/config/systems.cfg').read();T={'3':'NAV','5':'LANDING','6':'TAXI'}
+for t,i in re.findall(r'(?m)^lightdef\.\d+ = Type:(\d+)#Index:(\d+)',sy):
+  c=[int(q or 1) for q in re.findall(rf'(?m)^circuit\.\d+ *= *Type:CIRCUIT_LIGHT_{T[t]}(?::(\d+))?\b',sy)]
+  if int(i) not in c: bad.append(('light has no circuit',T[t],i,c))
 print('xml files',n,'scripts run',scripts,'problems',len(bad));[print(' ',b) for b in bad[:30]]
 sys.exit(bool(bad))
