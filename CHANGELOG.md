@@ -16,10 +16,15 @@ First drivable, walkable version. Tested in MSFS 2024 except where noted.
 - Two air tanks with working dials and a low air warning. The brakes, doors and kneeling use air.
 - Three rear-facing views in place of mirrors, which MSFS 2024 does not support.
 
+**Outside lights**
+- Indicators, side repeaters, tail, brake, reversing and fog lamps throw real light, with strengths matched to the real bus.
+- Main beam and headlight flash on the stalk.
+
 **Cab**
 - Light knob on the mouse wheel: off, side lights, dipped beam. Middle click pulls it out for the rear fog light.
 - Hanover panel with keypad and live screen for choosing from 38 destinations (not fully confirmed).
 - Cab door, opening window, and front and side sun blinds. The window and blinds can be set to any percentage.
+- Indicator stalk on the mouse wheel, with its own movement and clicks.
 - Cab light, lower saloon lights, hazards, indicators, parking brake lever, and a needle sweep and bulb check at switch-on.
 
 **On foot**
@@ -50,7 +55,6 @@ First drivable, walkable version. Tested in MSFS 2024 except where noted.
 ### Known issues
 - Stepping out of the cab puts you outside the bus, not on the front platform.
 - The front doors do not block you on foot when shut.
-- The ceiling lamps glow but may not light the area around them (paused).
 - Copying files into the project while the sim is open makes MSFS reload the bus. This can put the avatar underground until the sim is restarted.
 - The avatar needs about 1.1 m of space, so the solid part of each seat is set back from the aisle.
 

@@ -98,3 +98,27 @@ for load in(0.,2900.):
 S=bus(0.);go(S,6,-1);S[W]=1500.;go(S,1);S['A:BRAKE PARKING POSITION']=0.;go(S,3);print('passengers loaded on the tablet while knelt: front area ends at',round(S[W]),'lb');assert abs(S[W]-1500)<2
 S=bus(0.,0.);a=spring(S);assert abs(go(S,5,-1)-a)<.01;print('parking brake off: button does nothing')
 S=bus(500.);go(S,6,-1,True);S['A:BRAKE PARKING POSITION']=0.;go(S,4,0,True);assert abs(S[W]-500)<3,S[W];print('slow readback: still returns to the right weight')
+# ---- the stalk: a pretend sim that obeys LANDING_LIGHTS_SET a few frames late
+class Bus:
+  def __init__(s): s.S={'E:SIMULATION TIME':100.,'A:ELECTRICAL MASTER BATTERY:1':1.,'A:LIGHT LANDING:1':0.};run(tok(u[0]),s.S);s.q=[];s.sent=0;s.run(2)
+  def run(s,secs):
+    out=[]
+    for _ in range(round(secs*60)):
+      s.S['E:SIMULATION TIME']+=1/60;b0=s.S.get('L:BUS_BeamWait',0);run(tok(u[1]),s.S)
+      if abs(s.S['L:BUS_BeamWait']-.4)<1e-9: s.q.append([4,s.S['L:BUS_Beam']]);s.sent+=1
+      for x_ in s.q: x_[0]-=1
+      while s.q and s.q[0][0]<=0: s.S['A:LIGHT LANDING:1']=float(s.q.pop(0)[1])
+      out.append(s.S['A:LIGHT LANDING:1'])
+    return out
+  def ev(s,e):
+    c=re.sub(r"\(M:Event\) '(\w+)' scmi 0 ==",lambda m:str(int(m.group(1)==e)),STK);assert not run(tok(c),s.S)
+STK=html.unescape(re.search(r'<NODE_ID>indicator_stalk</NODE_ID>.*?<CALLBACKCODE_DEFAULT_IM>(.*?)</CALLBACKCODE_DEFAULT_IM>',x,re.S).group(1))
+B=Bus();seq=[]
+for e in('WheelDown','WheelDown','WheelUp','WheelUp','WheelUp','WheelDown','WheelDown'): B.ev(e);seq.append(int(B.S['L:BUS_Signal']))
+assert seq==[1,1,0,2,2,0,1],seq;print('stalk: down, down, up, up, up, down, down gives',['off','left','right'][seq[0]],*[['off','left','right'][i] for i in seq[1:]])
+B=Bus();B.ev('LeftSingle');a=B.run(.1);B.ev('LeftRelease');a+=B.run(2);print(f'quick click, lights off: main beam on for {sum(a)/60:.2f} s, ends {"on" if a[-1] else "off"}');assert .25<sum(a)/60<.6 and not a[-1]
+B=Bus();B.ev('LeftSingle');a=B.run(1.5);B.ev('LeftRelease');a+=B.run(1);print(f'held 1.5 s: on for {sum(a)/60:.2f} s');assert 1.3<sum(a)/60<1.7 and not a[-1]
+B=Bus();B.ev('LeftSingle');a=B.run(9);assert not a[-1];print(f'release never arrives: goes off by itself after {sum(a)/60:.1f} s')
+B=Bus();B.ev('MiddleSingle');assert not any(B.run(1));B.S['L:BUS_LightMode']=2.;assert not any(B.run(1));B.ev('MiddleSingle');a=B.run(1);assert a[-1];B.ev('LeftSingle');B.run(.2);B.ev('LeftRelease');assert B.run(1)[-1];B.ev('MiddleSingle');assert not B.run(1)[-1]
+B.ev('MiddleSingle');B.run(1);B.S['L:BUS_LightMode']=1.;assert not B.run(1)[-1];print('middle click: on and off with dipped beam only, survives a flash, cancelled when the headlights go off')
+B=Bus();B.S['L:BUS_LightMode']=2.;B.run(1);B.S['A:LIGHT LANDING:1']=1.;assert B.run(1)[-1] and B.S['L:BUS_Main'];B.S['A:LIGHT LANDING:1']=0.;assert not B.run(1)[-1];n_=B.sent;B.run(5);assert B.sent==n_;print('landing light key still works it, and nothing is sent while idle')

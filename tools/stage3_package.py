@@ -204,10 +204,10 @@ SIG=lambda s:f'(L:BUS_Hazard, bool) (L:BUS_Signal, number) {s} == or {BLINK} and
 IGN='(A:GENERAL ENG COMBUSTION:1, bool)'
 # Running lights: full on their own, dimmer with the side lights, nearly out on the side that is indicating (as OMSI)
 DRL=lambda s:f'{IGN} {BAT} and (L:BUS_Hazard, bool) (L:BUS_Signal, number) {s} == or if{{ 0.1 }} els{{ {NAV} if{{ 0.4 }} els{{ 1 }} }} *'
-LAMP={'did_display_lowair':f'(L:BUS_Air1, number) 5.5 < (L:BUS_Air2, number) 5.5 < or {BAT} and','lights_nebelschluss':f'(L:BUS_Fog, bool) {BAT} and','lights_stand':f'{NAV} {BAT} and','lights_rueck':f'{NAV} {BAT} and','lights_abbl':f'(L:BUS_LightMode, number) 2 == {BAT} and','lights_fern':f'(A:LIGHT LANDING, bool) {BAT} and',
+LAMP={'did_display_lowair':f'(L:BUS_Air1, number) 5.5 < (L:BUS_Air2, number) 5.5 < or {BAT} and','lights_nebelschluss':f'(L:BUS_Fog, bool) {BAT} and','lights_stand':f'{NAV} {BAT} and','lights_rueck':f'{NAV} {BAT} and','lights_abbl':f'(L:BUS_LightMode, number) 2 == {BAT} and','lights_fern':'(L:BUS_Beam, bool)',
  'lights_blinker_l':SIG(1),'lights_blinker_r':SIG(2),'lights_warnblinkgeber':f'(L:BUS_Hazard, bool) {BLINK} and {BAT} and',
  'lights_brems':f'(A:BRAKE LEFT POSITION, position) (A:BRAKE RIGHT POSITION, position) max 0.05 > {BAT} and','lights_rueckfahr':f'(L:BUS_Selector, number) 2 == {BAT} and',
- 'DRL_l_full':DRL(1),'DRL_r_full':DRL(2),'front_dipped':f'(L:BUS_LightMode, number) 2 == {BAT} and','front_main':f'(A:LIGHT LANDING, bool) {BAT} and','front_side':f'(L:BUS_LightMode, number) 1 == {BAT} and','front_marker':f'{NAV} {BAT} and','lights_beleuchtung_unterdeck':f'(L:BUS_LightLower, bool) {BAT} and','lights_beleuchtung_oberdeck':f'(L:BUS_LightLower, bool) {BAT} and','did_cab-light':f'(L:BUS_LightCab, bool) {BAT} and','cab_lamp':f'(L:BUS_LightCab, bool) (L:BUS_DoorLight, bool) or {BAT} and','door_lamp':f'(L:BUS_DoorLight, bool) {BAT} and',
+ 'DRL_l_full':DRL(1),'DRL_r_full':DRL(2),'front_dipped':f'(L:BUS_LightMode, number) 2 == {BAT} and','front_main':'(L:BUS_Beam, bool)','front_side':f'(L:BUS_LightMode, number) 1 == {BAT} and','front_marker':f'{NAV} {BAT} and','lights_beleuchtung_unterdeck':f'(L:BUS_LightLower, bool) {BAT} and','lights_beleuchtung_oberdeck':f'(L:BUS_LightLower, bool) {BAT} and','did_cab-light':f'(L:BUS_LightCab, bool) {BAT} and','cab_lamp':f'(L:BUS_LightCab, bool) (L:BUS_DoorLight, bool) or {BAT} and','door_lamp':f'(L:BUS_DoorLight, bool) {BAT} and',
  'did_saloon-lights-1':f'(L:BUS_LightLower, bool) {BAT} and','did_saloon-lights-2':'0','elec_busbar_main_sw':BAT,'did_engine-on':f'{IGN} {BAT} and',
  'cockpit_light_feststellbremse':f'(A:BRAKE PARKING POSITION, bool) {BAT} and','cockpit_light_batterie':f'{IGN} ! {BAT} and',
  'cockpit_tuertaster1':f'(L:BUS_DoorPos, number) 50 > {BAT} and','cockpit_tuertaster2':f'(L:BUS_DoorPos, number) 50 > {BAT} and','':f'{BAT} 0.6 *'}
@@ -222,7 +222,6 @@ CLICK={'gear_selector_d':('1 (>L:BUS_Selector, number)','Gearbox: Drive'),'gear_
  'dashboard_button_1':(MASTER,'Master switch'),'dashboard_button_2b':('1 (>K:ENGINE_AUTO_START)','Engine start'),'dashboard_button_2a':('1 (>K:ENGINE_AUTO_SHUTDOWN)','Engine stop'),
  'dashboard_button_5':('(L:BUS_LightCab, bool) ! (>L:BUS_LightCab, bool)','Cab light'),'dashboard_button_7':('(L:BUS_LightLower, bool) ! (>L:BUS_LightLower, bool)','Lower saloon lights'),   # button 8 is the upper saloon switch: single-deck bus, so it does nothing
  'dashboard_button_12':('(L:BUS_Hazard, bool) ! (>L:BUS_Hazard, bool)','Hazard lights'),
- 'indicator_stalk':('(L:BUS_Signal, number) 1 + 3 % (>L:BUS_Signal, number)','Indicators: off, left, right'),
  'handbrake':('1 (>K:PARKING_BRAKES)','Parking brake')}
 # Hanover destination panel: choose on the screen, then put it on the signs
 KEY='(L:BUS_Key, bool) ! (>L:BUS_Key, bool)';SEND=f'(L:BUS_Pick, number) (>L:BUS_Destination, number) (L:BUS_Sent, bool) ! (>L:BUS_Sent, bool) {KEY}'
@@ -265,6 +264,14 @@ def slide(nd,v,tip):
   step=f'(E:SIMULATION TIME, second) ({last}, number) - 0.05 < 8 * (E:SIMULATION TIME, second) ({last}, number) - 0.15 < 3 * max 1 max (>L:BUS_SlideStep, number) (E:SIMULATION TIME, second) (>{last}, number)'
   c=' '.join((ev('WheelUp',f'{step} ({v}, number) (L:BUS_SlideStep, number) - 0 max (>{v}, number)'),ev('WheelDown',f'{step} ({v}, number) (L:BUS_SlideStep, number) + 100 min (>{v}, number)'),ev('LeftSingle',f'({v}, number) 50 < 100 * (>{v}, number)')))
   return tpl('ASOBO_GT_MouseRect',NODE_ID=nd,CURSOR='Hand',TOOLTIPID=tip,DISABLE_INTERACTION_LOCK='True',MOUSEFLAGS='LeftSingle+WheelUp+WheelDown',CALLBACKCODE=c)
+def stalk(nd):
+  # signal: 0 off, 1 left, 2 right. Wheel down goes right > off > left, wheel up the other way, stopping at each end
+  ev=lambda e,c:f"(M:Event) '{e}' scmi 0 == if{{ {c} }}";S_='(L:BUS_Signal, number)'
+  dn=f'{S_} 2 == if{{ 0 (>L:BUS_Signal, number) }} els{{ 1 (>L:BUS_Signal, number) }}';up=f'{S_} 1 == if{{ 0 (>L:BUS_Signal, number) }} els{{ 2 (>L:BUS_Signal, number) }}'
+  on='1 (>L:BUS_Flash, bool) 0.35 (>L:BUS_FlashT, number)';off='0 (>L:BUS_Flash, bool)'
+  rest=' '.join((ev('LeftRelease',off),ev('WheelDown',dn),ev('WheelUp',up),ev('MiddleSingle','(L:BUS_Main, bool) ! (>L:BUS_Main, bool)')))
+  return tpl('ASOBO_GT_MouseRect',NODE_ID=nd,CURSOR='Hand',TOOLTIPID='Indicators: wheel down left, up right. Click flashes main beam, middle click switches it on or off',MOUSEFLAGS_DEFAULT_IM='LeftSingle+LeftRelease+MiddleSingle+WheelUp+WheelDown',MOUSEFLAGS_DRAG_IM='LeftSingle+LeftRelease+MiddleSingle+WheelUp+WheelDown+Lock+Unlock',
+    CALLBACKCODE_DEFAULT_IM=ev('LeftSingle',on)+' '+rest,CALLBACKCODE_DRAG_IM=ev('LeftSingle',on)+' '+ev('Lock',on)+' '+ev('Unlock',off)+' '+rest)
 def foot_click(nd,code,tip):
   # IGNORE_ZTEST: without it MSFS drops the click when it thinks something visible is in front, as with invisible targets on a door
   ev=lambda e,c:f"(M:Event) '{e}' scmi 0 == if{{ {c} }}"
@@ -291,6 +298,7 @@ def parts(model,have):
     if model=='int' and nd in CLICK: b+=tpl('ASOBO_GT_Interaction_LeftSingle_Code',NODE_ID=nd,LEFT_SINGLE_CODE=CLICK[nd][0],TOOLTIPID=CLICK[nd][1])
     if nd.startswith('lcd_'): b+=tpl('ASOBO_GT_Visibility_Code',VISIBILITY_CODE=f'(L:BUS_Pick, number) (L:BUS_Destination, number) == {BAT} and' if nd=='lcd_ok' else f'(L:BUS_Pick, number) {int(nd[4:])} == {BAT} and')
     if model=='int' and nd in HOLD: b+=tpl('ASOBO_GT_Interaction_LeftSingle_Leave_Code',NODE_ID=nd,TOOLTIPID=HOLD[nd][1],LEFT_SINGLE_CODE=f'{HOLD[nd][0]} (>L:BUS_KneelBtn, number)',LEFT_LEAVE_CODE='0 (>L:BUS_KneelBtn, number)')
+    if model=='int' and nd=='indicator_stalk': b+=stalk(nd)
     if model=='int' and nd in SLIDE: b+=slide(nd,*SLIDE[nd])
     if model=='int' and nd in KNOB: b+=knob(nd,*KNOB[nd])
     if b: o+=comp(nd,b)
@@ -305,7 +313,7 @@ CONTROLS='''\t\t<Component ID="BUS_Controls">
 					@AIRSTART@
 					0 (&gt;L:BUS_Pick, number) 0 (&gt;L:BUS_Key, bool) 0 (&gt;L:BUS_Sent, bool) 0 (&gt;L:BUS_CabDoor, bool) @MOVE0@
 					0 (&gt;L:BUS_LightMode, number) 0 (&gt;L:BUS_LastBeam, bool) 0 (&gt;L:BUS_LastTaxi, bool) 0 (&gt;L:BUS_Fog, bool) -1 (&gt;L:BUS_LastInside1, number) -1 (&gt;L:BUS_LastInside2, number) -1 (&gt;L:BUS_LastInside3, number) 0 (&gt;L:BUS_DoorLightT, number) 0 (&gt;L:BUS_DoorLight, bool) 0 (&gt;L:BUS_LightCab, bool) 0 (&gt;L:BUS_LightLower, bool)
-					0 24 (&gt;K:2:LIGHT_POTENTIOMETER_SET) 0 25 (&gt;K:2:LIGHT_POTENTIOMETER_SET) 0 (&gt;L:BUS_TurnWas1, bool) 0 (&gt;L:BUS_TurnWas2, bool) 0 (&gt;L:BUS_SweepT, number) 0 (&gt;L:BUS_Sweep, number) (A:ELECTRICAL MASTER BATTERY:1, bool) (&gt;L:BUS_LastBattery, bool)
+					0 (&gt;L:BUS_Main, bool) 0 (&gt;L:BUS_Flash, bool) 0 (&gt;L:BUS_FlashT, number) 0 (&gt;L:BUS_FlashHeld, number) 0 (&gt;L:BUS_Beam, bool) 0 (&gt;L:BUS_BeamWas, bool) 1 (&gt;L:BUS_BeamWait, number) 50 (&gt;L:BUS_StalkPos, number) 0 24 (&gt;K:2:LIGHT_POTENTIOMETER_SET) 0 25 (&gt;K:2:LIGHT_POTENTIOMETER_SET) 0 (&gt;L:BUS_TurnWas1, bool) 0 (&gt;L:BUS_TurnWas2, bool) 0 (&gt;L:BUS_SweepT, number) 0 (&gt;L:BUS_Sweep, number) (A:ELECTRICAL MASTER BATTERY:1, bool) (&gt;L:BUS_LastBattery, bool)
 					(A:FLAPS HANDLE INDEX, number) (&gt;L:BUS_LastFlaps, number)
 					(A:SPOILERS HANDLE POSITION, percent) 50 &gt; (&gt;L:BUS_LastSpoiler, bool)
 				</UPDATE_CODE>
@@ -326,7 +334,7 @@ CONTROLS='''\t\t<Component ID="BUS_Controls">
 					(L:BUS_LightMode, number) 0 == if{ 0 (&gt;L:BUS_Fog, bool) }
 					(L:BUS_DoorPos, number) 0 &gt; if{ 2 (&gt;L:BUS_DoorLightT, number) } els{ (L:BUS_DoorLightT, number) (L:BUS_cdt, number) - 0 max (&gt;L:BUS_DoorLightT, number) }
 					(L:BUS_DoorLightT, number) 0 &gt; (L:BUS_LightMode, number) 0 &gt; and (&gt;L:BUS_DoorLight, bool)
-@INSIDE@@TURN@					(L:BUS_LightMode, number) 2 == (L:BUS_LastBeam, bool) == ! if{
+@INSIDE@@TURN@@BEAM@					(L:BUS_LightMode, number) 2 == (L:BUS_LastBeam, bool) == ! if{
 						(L:BUS_LightMode, number) 2 == (&gt;L:BUS_LastBeam, bool)
 						100 1 (&gt;K:2:LIGHT_POTENTIOMETER_SET)
 						1 (L:BUS_LastBeam, bool) (&gt;K:2:TAXI_LIGHTS_SET)
@@ -351,6 +359,19 @@ CONTROLS='''\t\t<Component ID="BUS_Controls">
 			</UseTemplate>
 		</Component>
 '''
+# main beam: middle click on the stalk switches it, and it only shows with the headlights on dipped. A flash works any time the power is on, for
+# as long as the stalk is held (at least 0.35 s, and never more than 5 s in case the release is missed). MSFS's own landing light key still switches it.
+BEAM=f'''(L:BUS_Flash, bool) if{{ (L:BUS_FlashHeld, number) (L:BUS_cdt, number) + (>L:BUS_FlashHeld, number) (L:BUS_FlashHeld, number) 5 < if{{ (L:BUS_FlashT, number) 0.1 max (>L:BUS_FlashT, number) }} els{{ 0 (>L:BUS_Flash, bool) }} }} els{{ 0 (>L:BUS_FlashHeld, number) }}
+					(L:BUS_FlashT, number) (L:BUS_cdt, number) - 0 max (>L:BUS_FlashT, number)
+					(L:BUS_BeamWait, number) (L:BUS_cdt, number) - 0 max (>L:BUS_BeamWait, number)
+					(L:BUS_BeamWait, number) 0 == (A:LIGHT LANDING:1, bool) (L:BUS_Beam, bool) == ! and if{{ (A:LIGHT LANDING:1, bool) (>L:BUS_Main, bool) }}
+					(L:BUS_LightMode, number) 2 == ! if{{ 0 (>L:BUS_Main, bool) }}
+					(L:BUS_Main, bool) (L:BUS_FlashT, number) 0 > or {BAT} and (>L:BUS_Beam, bool)
+					(L:BUS_BeamWait, number) 0 == (L:BUS_Beam, bool) (L:BUS_BeamWas, bool) == ! or (A:LIGHT LANDING:1, bool) (L:BUS_Beam, bool) == ! and if{{ 100 1 (>K:2:LIGHT_POTENTIOMETER_SET) 1 (L:BUS_Beam, bool) (>K:2:LANDING_LIGHTS_SET) 0.4 (>L:BUS_BeamWait, number) }}
+					(L:BUS_Beam, bool) (>L:BUS_BeamWas, bool)
+					(L:BUS_Signal, number) 1 == if{{ 0 }} els{{ (L:BUS_Signal, number) 2 == if{{ 100 }} els{{ 50 }} }} (L:BUS_StalkPos, number) - (L:BUS_cdt, number) 500 * min (L:BUS_cdt, number) -500 * max (L:BUS_StalkPos, number) + (>L:BUS_StalkPos, number)
+'''
+CONTROLS=CONTROLS.replace('@BEAM@','\t\t\t\t\t'+esc(BEAM))
 # indicator light sources follow the lamps. Engine start can switch a beacon on by itself, so the real switch is checked, not our own note of it
 CONTROLS=CONTROLS.replace('@TURN@',''.join(f'''\t\t\t\t\t{esc(SIG(i))} (&gt;L:BUS_Turn{i}, bool)
 					(A:LIGHT {n}:1, bool) (L:BUS_Turn{i}, bool) == ! if{{ 100 1 (&gt;K:2:LIGHT_POTENTIOMETER_SET) 1 (L:BUS_Turn{i}, bool) (&gt;K:2:{ev}) }}
@@ -457,7 +478,7 @@ G=lambda n_:str(uuid.uuid5(uuid.NAMESPACE_URL,'enviro200mmc-'+n_))
 wheel=lambda side:f'(A:{side} WHEEL ROTATION ANGLE, radians) 15.9155 * 100 %'
 ext=CONTROLS+KNEELER+drv+anim('door_front',DOOR)+anim('door_rear',DOOR)+anim('steering_left',STEER)+anim('steering_right',STEER)+''.join(anim('wheel_'+a,wheel(b),True) for a,b in(('front_left','LEFT'),('rear_left','LEFT'),('front_right','RIGHT'),('rear_right','RIGHT')))+''.join(anim('susp_'+a,f'(A:CONTACT POINT COMPRESSION:{i}, percent)') for i,a in enumerate(('front_left','front_right','rear_left','rear_right')))+anim('cab_door','(L:BUS_CabDoorPos, number)')+anim('wheelchair_ramp','0')+anim('cab_window','(L:BUS_WindowPos, number)')+anim('wiper_left','0')+anim('wiper_right','0')+parts('ext',nodes('BUS_E200MMC_LOD0.gltf'))
 tacho='(L:BUS_v, number) abs 3.6 * 129 / 100 * 100 min (L:BUS_Sweep, number) max';rev='(L:BUS_RPM, number) 3000 / 100 * 100 min (L:BUS_Sweep, number) max'
-inn=anim('door_front',DOOR)+anim('door_rear',DOOR)+anim('steering_wheel',STEER)+anim('needle_speed',tacho)+anim('needle_revs',rev)+anim('needle_air1','(L:BUS_Air1, number) 10 * 0 max 100 min')+anim('needle_air2','(L:BUS_Air2, number) 10 * 0 max 100 min')+anim('light_knob','(L:BUS_LightMode, number) 50 *')+anim('cab_door','(L:BUS_CabDoorPos, number)')+anim('cab_window','(L:BUS_WindowPos, number)')+anim('blind_front','(L:BUS_BlindFrontPos, number)')+anim('blind_side','(L:BUS_BlindSidePos, number)')+anim('light_knob_pull','(L:BUS_Fog, bool) 100 *')+anim('switch_cab_light','(L:BUS_LightCab, bool) 100 *')+anim('switch_lower_saloon','(L:BUS_LightLower, bool) 100 *')+anim('switch_upper_saloon','0')+anim('parking_brake_lever','(A:BRAKE PARKING POSITION, bool) 100 *')+parts('int',nodes('BUS_E200MMC_INT_LOD0.gltf'))
+inn=anim('stalk_turn','(L:BUS_StalkPos, number)')+anim('stalk_beam','(L:BUS_Main, bool) (L:BUS_FlashT, number) 0 > or 100 *')+anim('door_front',DOOR)+anim('door_rear',DOOR)+anim('steering_wheel',STEER)+anim('needle_speed',tacho)+anim('needle_revs',rev)+anim('needle_air1','(L:BUS_Air1, number) 10 * 0 max 100 min')+anim('needle_air2','(L:BUS_Air2, number) 10 * 0 max 100 min')+anim('light_knob','(L:BUS_LightMode, number) 50 *')+anim('cab_door','(L:BUS_CabDoorPos, number)')+anim('cab_window','(L:BUS_WindowPos, number)')+anim('blind_front','(L:BUS_BlindFrontPos, number)')+anim('blind_side','(L:BUS_BlindSidePos, number)')+anim('light_knob_pull','(L:BUS_Fog, bool) 100 *')+anim('switch_cab_light','(L:BUS_LightCab, bool) 100 *')+anim('switch_lower_saloon','(L:BUS_LightLower, bool) 100 *')+anim('switch_upper_saloon','0')+anim('parking_brake_lever','(A:BRAKE PARKING POSITION, bool) 100 *')+parts('int',nodes('BUS_E200MMC_INT_LOD0.gltf'))
 w(C+'/model/BUS_E200MMC.xml',model(G('ext'),[('BUS_E200MMC_LOD0.gltf',25),('BUS_E200MMC_LOD1.gltf',8),('BUS_E200MMC_LOD2.gltf',0.5)],ext))
 w(C+'/model/BUS_E200MMC_INT.xml',model(G('int'),[('BUS_E200MMC_INT_LOD0.gltf',20),('BUS_E200MMC_INT_LOD1.gltf',4)],inn))
 # ------------------------------------------------------------ thumbnails

@@ -161,6 +161,15 @@ for var,an_ in(('cp_fahrertuer_pos','cab_door'),('cp_fahrerfenster_pos','cab_win
     for fc in act.layers[0].strips[0].channelbags[0].fcurves:
       for k in fc.keyframe_points:k.interpolation='LINEAR'
     t=e.animation_data.nla_tracks.new();t.name=an_;t.strips.new(an_,0,act);e.animation_data.action=None;setattr(e,ch,(0,0,0))
+# ---- indicator stalk: one movement for the indicators (0 left, 50 off, 100 right), one for the main beam pull
+for var,an_,lo in(('cockpit_blinkerhebel','stalk_turn',-1),('cockpit_fernlichthebel','stalk_beam',0)):
+  e=next(o for o in D if o.get('omsi_var')==var and any(c.name=='indicator_stalk' for c in o.children_recursive));f=e['omsi_factor']
+  for fr in range(0,101,10):
+    e.rotation_euler=(-math.radians(f*(lo+(1-lo)*fr/100)),0,0);e.keyframe_insert('rotation_euler',frame=fr)
+  act=e.animation_data.action
+  for fc in act.layers[0].strips[0].channelbags[0].fcurves:
+    for k in fc.keyframe_points:k.interpolation='LINEAR'
+  t=e.animation_data.nla_tracks.new();t.name=an_;t.strips.new(an_,0,act);e.animation_data.action=None;e.rotation_euler=(0,0,0)
 # ---- the red handle on the cab door latch becomes its own part, so it can be clicked
 import bmesh
 dr=D['cab_door_noas'];b=bmesh.new();b.from_mesh(dr.data);mw=dr.matrix_world;hot=mathutils.Vector((-.143,-4.125,1.24));todo=[v for v in b.verts if (mw@v.co-hot).length<.012];part=set(todo)

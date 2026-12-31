@@ -20,10 +20,11 @@
 - [x] Side lights no longer make the whole interior and body glow
 - [x] Saloon lamps light the ceiling around them (seen in the sim)
 - [ ] Cab and entrance lamps: same method, brightness to check
-- [ ] Tail, brake, reversing and fog lamps throw light
+- [x] Tail, brake, reversing and fog lamps throw light
+- [ ] Stalk: wheel for the indicators, click to flash main beam, middle click to switch it on or off
 - [ ] (Paused) Destination display more orange at night, if wanted
 - [x] Headlight flare lines up with the glass
-- [ ] Indicators throw light (corners on the beacon and strobe circuits, side repeaters as ambient lights) and stand out beside the dipped beam
+- [x] Indicators throw light (corners on the beacon and strobe circuits, side repeaters as ambient lights) and stand out beside the dipped beam
 - [ ] Dipped beam: softer light of its own, instead of the aircraft landing light with its big glare
 - [ ] Entrance and cab lights with doors open and side lights on
 - [x] Light knob on the mouse wheel

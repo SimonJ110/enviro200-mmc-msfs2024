@@ -45,6 +45,8 @@ loop('custom_sound_07','bus_window_moving','Cab_Window_mov.wav',1.5,'Inside','Wi
 loop('custom_sound_08','bus_blind_moving','Sunblind_loop.wav',1.5,'Inside','Blind','')
 loop('custom_rain_sound_09','bus_kneel_down','kneel_down_loop.wav',2,'','KneelDown','')
 loop('custom_rain_sound_10','bus_kneel_up','kneel_up_loop.wav',1.2,'','KneelUp','')
+shot('custom_ground_sound_11','bus_stalk_on','Indicator_Stalk_on.wav',1,'Inside','StalkOn',9)
+shot('custom_ground_sound_12','bus_stalk_off','Indicator_Stalk_off.wav',1,'Inside','StalkOff',9)
 shot('custom_sound_11','bus_kneel_down_start','kneel_down_start.wav',2,'','KneelDownStart',9)
 shot('custom_sound_12','bus_kneel_down_end','kneel_down_end.wav',2,'','KneelDownEnd',9)
 shot('custom_instrument_sound_11','bus_kneel_up_start','Kneel_up_start.wav',1.2,'','KneelUpStart',9)
@@ -95,7 +97,7 @@ def triggers(blink):
    ('(L:BUS_DoorTarget, bool) (L:BUS_DoorPos, number) 0 > and',['DoorOpen'],[]),('(L:BUS_DoorTarget, bool) ! (L:BUS_DoorPos, number) 0 > and',['DoorClose'],[]),
    ('(L:BUS_DoorPos, number) 99 >',['DoorOpened'],[]),('(L:BUS_DoorPos, number) 1 <',['DoorClosed'],[]),
    ('(A:BRAKE PARKING POSITION, bool)',['ParkOn','ParkOn2'],['ParkOff']),('(L:BUS_Selector, number) 1 ==',['GearButton'],[]),('(L:BUS_Selector, number) 2 ==',['GearButton'],[]),('(L:BUS_Selector, number) 0 ==',['GearNeutral'],[]),
-   sw('(L:BUS_LightMode, number) 0 >'),sw('(L:BUS_LightMode, number) 1 >'),sw('(L:BUS_Fog, bool)'),sw('(L:BUS_LightCab, bool)'),sw('(L:BUS_LightLower, bool)'),sw('(L:BUS_Hazard, bool)'),sw('(L:BUS_KneelBtn, number) 0 == !'),('(L:BUS_KneelMove, number) 0 <',['KneelDownStart'],['KneelDownEnd']),('(L:BUS_KneelMove, number) 0 >',['KneelUpStart'],['KneelUpEnd']),(blink,['Tick'],[]),('(L:BUS_CabDoor, bool)',['CabOpen'],['CabClose']),('(L:BUS_Key, bool)',['PanelKey'],['PanelKey']),('(L:BUS_Sent, bool)',['SignChange'],['SignChange']),('(L:BUS_Compressor, bool)',[],['AirOff'])]
+   sw('(L:BUS_LightMode, number) 0 >'),sw('(L:BUS_LightMode, number) 1 >'),sw('(L:BUS_Fog, bool)'),sw('(L:BUS_LightCab, bool)'),sw('(L:BUS_LightLower, bool)'),sw('(L:BUS_Hazard, bool)'),('(L:BUS_Signal, number) 0 >',['StalkOn'],['StalkOff']),('(L:BUS_Main, bool) (L:BUS_FlashT, number) 0 > or',['StalkOn'],['StalkOff']),sw('(L:BUS_KneelBtn, number) 0 == !'),('(L:BUS_KneelMove, number) 0 <',['KneelDownStart'],['KneelDownEnd']),('(L:BUS_KneelMove, number) 0 >',['KneelUpStart'],['KneelUpEnd']),(blink,['Tick'],[]),('(L:BUS_CabDoor, bool)',['CabOpen'],['CabClose']),('(L:BUS_Key, bool)',['PanelKey'],['PanelKey']),('(L:BUS_Sent, bool)',['SignChange'],['SignChange']),('(L:BUS_Compressor, bool)',[],['AirOff'])]
   names=list(dict.fromkeys(n for _,a,b in WATCH for n in a+b))
   first='0 (>L:BUS_SndReady, number) '+' '.join(f'0 (>L:BUS_Snd{n}, number)' for n in names+['Engine','Retarder','Rolling','Reversing','Starter','Window','Blind','InGear','KneelDown','KneelUp'])+' '+' '.join(f'-1 (>L:BUS_Dim{d}, number)' for d in(DIM_RPM,DIM_LOAD,DIM_SPEED))
   run=['(L:BUS_SndReady, number) 1 + 60 min (>L:BUS_SndReady, number)']          # nothing clicks while the bus is loading
