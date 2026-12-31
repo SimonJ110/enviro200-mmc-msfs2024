@@ -69,34 +69,31 @@ s=re.sub(r'(?ms)^\[EFFECTS\].*?(?=^\[)','',s);w(C+'/config/aircraft.cfg',s)
 w(P+'/config/aircraft.cfg','[MODULAR_MERGE]\nauto = true\n\n[FLTSIM.0]\ntitle = "Enviro200 MMC 11.5m" ; Variation name\n')
 for n in('ai','gameplay','cockpit'): w(f'{C}/config/{n}.cfg',rd(n))
 # engine: only used as an on/off engine. All movement comes from BUS_Drivetrain, so the propeller gives no thrust.
-w(C+'/config/engines.cfg',edit(rd('engines'),{'Engine.0':f'{-4.6*FT:.2f}, 0, {.9*FT:.2f}','thrust_scalar':'0.0001','fuel_air_auto_mixture':'1','propeller_diameter':'3'}))
+w(C+'/config/engines.cfg',edit(rd('engines'),{'Engine.0':f'{-4.6*FT:.2f}, 0, {.9*FT:.2f}','thrust_scalar':'0.01','fuel_air_auto_mixture':'1'}))
 # flight model
 s=rd('flight_model');lb=2.20462;slug=.737562
 m=8301;L_,W_,H_=11.57,2.5,2.86
-zero=[k for k in re.findall(r'(?m)^([a-z_0-9]+)[ \t]*=',s[s.index('[AERODYNAMICS]'):s.index('[FLIGHT_TUNING]')]) if not k.endswith('_table') and not k.endswith('_tab')]
-ch={k:'0' for k in zero};ch['drag_coef_zero_lift']='1.0'
+# Aerodynamics stay as in the sample: at bus speeds and weight they are negligible, and zeroed coefficients upset the sim.
+# Stall speeds must stay HIGH: MSFS scales lift from them, so a low value makes the bus take off.
+ch={}
 ch.update({'max_gross_weight':f'{12960*lb:.0f}','empty_weight':f'{m*lb:.0f}','reference_datum_position':'0, 0, 0',
  'empty_weight_CG_position':f'{(-3.705169+.4*6.467935)*FT:.2f}, 0, {.969375*FT:.2f}',
  'empty_weight_pitch_MOI':f'{m*(L_**2+H_**2)/12*slug:.0f}','empty_weight_roll_MOI':f'{m*(W_**2+H_**2)/12*slug:.0f}','empty_weight_yaw_MOI':f'{m*(L_**2+W_**2)/12*slug:.0f}',
  'max_number_of_stations':'2','static_pitch':'0','static_cg_height':f'{.969375*FT:.2f}','gear_system_type':'4',
  'LeftMain':'-3, -2, 1.5, 29, 0','RightMain':'-3, 2, 1.5, 29, 0',
- 'wing_area':'10','wing_span':'8','wing_root_chord':'1.25','wing_camber':'0','wing_dihedral':'0','wing_incidence':'0','wing_sweep':'0','wing_pos_apex_lon':'-3.6','wing_pos_apex_vert':'3.2',
- 'htail_area':'1','htail_span':'2','htail_pos_lon':'-18','htail_pos_vert':'3.2','vtail_area':'1','vtail_span':'1','vtail_sweep':'0','vtail_pos_lon':'-18','vtail_pos_vert':'3.2',
- 'fuselage_length':'38','fuselage_diameter':'8','fuselage_center_pos':'-1.6, 0, 5','elevator_area':'0.1','aileron_area':'0.1','rudder_area':'0.1',
+ 'wing_incidence':'0','wing_camber':'0.1','wing_pos_apex_vert':'3.2','htail_pos_vert':'3.2','vtail_pos_vert':'3.7','fuselage_center_pos':'-3.6, 0, 3.2',
  'spoiler_limit':'1','spoiler_extension_time':'0.5','spoiler_handle_available':'1',
  'p_factor_on_yaw':'0','torque_on_roll':'0','gyro_precession_on_yaw':'0','engine_wash_on_roll':'0',
- 'lift_coef_aoa_table':'-3.142:0, 0:0, 3.142:0','pitch_moment_aoa_table':'-3.142:0, 0:0, 3.142:0',
- 'full_flaps_stall_speed':'1','flaps_up_stall_speed':'1','cruise_speed':'45','max_indicated_speed':'200','max_flaps_extended':'200','normal_operating_speed':'60','airspeed_indicator_max':'80','takeoff_speed':'-1',
- 'lift_scalar':'0','drag_scalar':'0','pitch_scalar':'0','extending-time':'0.1','damaging-speed':'1000','blowout-speed':'1000','max_on_ground_position':'2'})
+ 'full_flaps_stall_speed':'140','flaps_up_stall_speed':'150','extending-time':'0.5','max_on_ground_position':'2'})
 s=re.sub(r'(?m)^(station_load|point)\.\d+[ \t]*=.*\n','',s);s=re.sub(r'(?m)^flaps-position\.\d+[ \t]*=.*\n?','',s)
 s=edit(s,ch)
 # contact points: class,lon,lat,vert, damage(0=never), brake, radius, steer, static comp, max/static, damping, ext, retr, sound, limits
 r=.419*FT;sc=.25;fz,rz=2.762766*FT,-3.705169*FT;fx,rx=1.084*FT,.941*FT
-pts=[('Wheel_FL',f'1, {fz:.3f}, {-fx:.3f}, {-sc}, 0, 1, {r:.3f}, 40, {sc}, 2.5, 0.9, 0, 0, 2, 0, 0'),('Wheel_FR',f'1, {fz:.3f}, {fx:.3f}, {-sc}, 0, 2, {r:.3f}, 40, {sc}, 2.5, 0.9, 0, 0, 3, 0, 0'),
-     ('Wheel_RL',f'1, {rz:.3f}, {-rx:.3f}, {-sc}, 0, 1, {r:.3f}, 0, {sc}, 2.5, 0.9, 0, 0, 2, 0, 0'),('Wheel_RR',f'1, {rz:.3f}, {rx:.3f}, {-sc}, 0, 2, {r:.3f}, 0, {sc}, 2.5, 0.9, 0, 0, 3, 0, 0')]
+pts=[('Wheel_FL',f'1, {fz:.3f}, {-fx:.3f}, {-sc}, 3000, 1, {r:.3f}, 40, {sc}, 2.5, 0.7, 3, 3, 2, 0, 0'),('Wheel_FR',f'1, {fz:.3f}, {fx:.3f}, {-sc}, 3000, 2, {r:.3f}, 40, {sc}, 2.5, 0.7, 3, 3, 3, 0, 0'),
+     ('Wheel_RL',f'1, {rz:.3f}, {-rx:.3f}, {-sc}, 3000, 1, {r:.3f}, 0, {sc}, 2.5, 0.7, 3, 3, 2, 0, 0'),('Wheel_RR',f'1, {rz:.3f}, {rx:.3f}, {-sc}, 3000, 2, {r:.3f}, 0, {sc}, 2.5, 0.7, 3, 3, 3, 0, 0')]
 for h,nm in((1.0,'Low'),(9.6,'Roof')):
   for z in(17,-20.4):
-    for x in(-4,4): pts.append((f'Body_{nm}_{"F" if z>0 else "R"}{"L" if x<0 else "R"}',f'2, {z}, {x}, {h}, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0'))
+    for x in(-4,4): pts.append((f'Body_{nm}_{"F" if z>0 else "R"}{"L" if x<0 else "R"}',f'2, {z}, {x}, {h}, 3000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0'))
 s=edit(s,{},[('CONTACT_POINTS',['allow_stopped_steering = 1','max_speed_full_steering = 12 ; ft/s','max_speed_decreasing_steering = 70 ; ft/s','min_available_steering_angle_pct = 0.15']+[f'point.{i} = Name:{n}#Properties:{q}' for i,(n,q) in enumerate(pts)])])
 s=s.rstrip()+'\nflaps-position.0 = 0, -1 ; selector N\nflaps-position.1 = 1, -1 ; selector D\nflaps-position.2 = 2, -1 ; selector R\n'
 s=re.sub(r'(?m)^max_number_of_stations.*$',lambda q:q.group(0)+f'\nstation_load.0 = 170, {3.96*FT:.1f}, {.7*FT:.1f}, 4.5, Driver\nstation_load.1 = 0, -4, 0, 4, Passengers',s)

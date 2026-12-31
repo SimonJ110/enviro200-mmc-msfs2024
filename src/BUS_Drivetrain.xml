@@ -76,7 +76,7 @@
 
       (L:BUS_Pedal, number) 0.02 &lt; (L:BUS_v, number) abs 1.5 &gt; and (L:BUS_Selector, number) 0 == ! and if{ -1200 (&gt;L:BUS_Force, number) }
 
-      (L:BUS_Selector, number) 0 == ! (A:GENERAL ENG COMBUSTION:1, bool) and (A:BRAKE PARKING POSITION, bool) ! and (A:SIM ON GROUND, bool) and if{
+      (L:BUS_Selector, number) 0 == ! (A:GENERAL ENG COMBUSTION:1, bool) and (A:BRAKE PARKING POSITION, bool) ! and (A:SIM ON GROUND, bool) and (L:BUS_v, number) abs 40 &lt; and (L:BUS_dt, number) 0 &gt; and if{
         (L:BUS_Selector, number) 1 == if{
           (L:BUS_v, number) 23.6 &lt; (L:BUS_Force, number) 0 &lt; or if{
             (L:BUS_v, number) (L:BUS_Force, number) 8301 / (L:BUS_dt, number) * + (&gt;A:VELOCITY BODY Z, meters per second)
