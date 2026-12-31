@@ -3,6 +3,7 @@
 ## Requested
 - [ ] **Avatar:** leaving the driver's seat puts the avatar underground. Spawn it on board instead, on the front ramp area just inside the entrance door.
 - [ ] **Emergency door buttons:** make them work in avatar (walk-around) mode, so the doors can be opened from inside and outside on foot.
+- [ ] **Driver's seat:** click the seat to enter or leave the cab, moving between driving and walking around on board.
 
 ## Waiting for test results
 - [ ] Steering wheel, dials and ride height after the latest fix
