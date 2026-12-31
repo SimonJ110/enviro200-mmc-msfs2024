@@ -18,7 +18,9 @@
 - [x] Side and rear indicators
 - [x] Headlights and front indicators
 - [x] Side lights no longer make the whole interior and body glow
-- [ ] (Paused) Cab, entrance and saloon lamps light the area around them: own light effects on recognition, wing and logo circuits, not yet seen in the sim
+- [x] Saloon lamps light the ceiling around them (seen in the sim)
+- [ ] Cab and entrance lamps: same method, brightness to check
+- [ ] Tail, brake, reversing and fog lamps throw light
 - [ ] (Paused) Destination display more orange at night, if wanted
 - [x] Headlight flare lines up with the glass
 - [ ] Indicators throw light (corners on the beacon and strobe circuits, side repeaters as ambient lights) and stand out beside the dipped beam

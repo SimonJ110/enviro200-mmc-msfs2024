@@ -130,6 +130,11 @@ INSIDE=[(1,.6195,2.689,4.181),(1,.0695,2.351,4.4755),(2,-.9675,2.431,4.418),(2,-
 # side, type, index, right, height, forward, rotation, effect file, dimmer
 TURN=[(sd,ty,1,sg*.9667,.9029,5.263,'0,0,0','BUS_light_turn',1) for sd,ty,sg in((1,1,-1),(2,2,1))]+[(sd,ty,1,sg*1.10,1.29,-6.34,'180,0,0','BUS_light_turn_rear',1) for sd,ty,sg in((1,1,-1),(2,2,1))]
 TURN+=[(1,13,0,-1.37,1.155,2.98,'0,0,0','BUS_light_turn_side',24),(2,13,0,1.37,1.08,3.515,'0,0,0','BUS_light_turn_side',25)]
+# Rear lamps: position light circuits 1 tail, 2 brake, 3 reversing, 4 fog. 180 turns a spot round to face back, a little less also tilts it down
+REAR=[(sd*1.101,1.26,-6.32,ix,'180',fx) for ix,fx in((1,'BUS_light_tail'),(2,'BUS_light_brake')) for sd in(-1,1)]+[(-1.1,1.048,-6.32,3,'170','BUS_light_reverse'),(1.1,1.048,-6.32,4,'180','BUS_light_fog')]
+TURN+=[(0,3,ix,x,y,z,f'{rot},0,0',fx,1) for x,y,z,ix,rot,fx in REAR]
+s,n_=re.subn(r'Type:CIRCUIT_LIGHT_NAV(?=\s)','Type:CIRCUIT_LIGHT_NAV:1',s);assert n_==1 and 'circuit.40' not in s
+s=re.sub(r'(?m)^(circuit\.39 .*)$',lambda q:q.group(1)+''.join(f'\ncircuit.{38+i} = Type:CIRCUIT_LIGHT_NAV:{i}#Connections:bus.1#Power:10, 15, 20.0#Name:{n}' for i,n in((2,'Brake_Lights'),(3,'Reversing_Light'),(4,'Rear_Fog_Light'))),s)
 defs=[(5,1,-.853,.8245,5.246,2),(5,1,.853,.8245,5.246,2),(6,1,-1.0754,.984,5.204,5),(6,1,1.0754,.984,5.204,5)]
 s=edit(s,{'autopilot_available':'0','type':'0'},[('LIGHTS',[f'lightdef.{i} = Type:{t}#Index:{ix}#LocalPosition:{z*FT:.3f},{x*FT:.3f},{(y-RISE)*FT:.3f}#LocalRotation:{rot},0,0#EffectFile:LIGHT_ASOBO_Landing#PotentiometerIndex:1' for i,(t,ix,x,y,z,rot) in enumerate(defs)]
  +[f'lightdef.{i} = Type:{GROUPS[ix][0]}#Index:1#LocalPosition:{z*FT:.3f},{x*FT:.3f},{(y-RISE)*FT:.3f}#LocalRotation:0,0,0#EffectFile:{GROUPS[ix][2]}#PotentiometerIndex:1' for i,(ix,x,y,z) in enumerate(INSIDE,len(defs))]
@@ -145,6 +150,8 @@ def light_fx(cd,reach,rgb=(255,244,229),spot=None,flare=0):
     +f'\n[LightAttributes.0]\nType={"spot" if spot else "omni"}\nSize=0.1\nRange={reach}\nIntensity={cd}\nSoftness=1.0\n'+(f'SpotInner={spot[0]}\nSpotOuter={spot[1]}\n' if spot else '')+f'Volumetric=0\nChannelInterior=1\nChannelExterior=1\nForceFlare={flare}\n')
 AMBER=(255,120,10)
 w(f'{C}/effects/BUS_light_turn.fx',light_fx(1500,20,AMBER,(70,150),1));w(f'{C}/effects/BUS_light_turn_rear.fx',light_fx(600,14,AMBER,(70,150),1));   # the front ones sit beside the dipped beam's glare
+RED=(255,18,6)
+for n,a in(('tail',(80,6,RED,(80,160))),('brake',(350,12,RED,(80,160),1)),('reverse',(900,18,(240,244,255),(70,150),1)),('fog',(300,12,RED,(80,160),1))): w(f'{C}/effects/BUS_light_{n}.fx',light_fx(*a))
 w(f'{C}/effects/BUS_light_turn_side.fx',light_fx(60,6,AMBER))
 for _,_,fx,cd,reach in GROUPS.values(): w(f'{C}/effects/{fx}.fx',light_fx(cd,reach))
 # cameras: driver's eye from the OMSI bus; outside views moved clear of the body
@@ -347,7 +354,9 @@ CONTROLS='''\t\t<Component ID="BUS_Controls">
 CONTROLS=CONTROLS.replace('@TURN@',''.join(f'''\t\t\t\t\t{esc(SIG(i))} (&gt;L:BUS_Turn{i}, bool)
 					(A:LIGHT {n}:1, bool) (L:BUS_Turn{i}, bool) == ! if{{ 100 1 (&gt;K:2:LIGHT_POTENTIOMETER_SET) 1 (L:BUS_Turn{i}, bool) (&gt;K:2:{ev}) }}
 					(L:BUS_Turn{i}, bool) (L:BUS_TurnWas{i}, bool) == ! if{{ (L:BUS_Turn{i}, bool) (&gt;L:BUS_TurnWas{i}, bool) (L:BUS_Turn{i}, bool) 100 * {23+i} (&gt;K:2:LIGHT_POTENTIOMETER_SET) }}
-''' for i,n,ev in((1,'BEACON','BEACON_LIGHTS_SET'),(2,'STROBE','STROBES_SET'))))
+''' for i,n,ev in((1,'BEACON','BEACON_LIGHTS_SET'),(2,'STROBE','STROBES_SET')))+''.join(f'''\t\t\t\t\t{esc(LAMP[v])} (&gt;L:BUS_RearLamp{i}, bool)
+					(A:LIGHT NAV:{i}, bool) (L:BUS_RearLamp{i}, bool) == ! if{{ 100 1 (&gt;K:2:LIGHT_POTENTIOMETER_SET) {i} (L:BUS_RearLamp{i}, bool) (&gt;K:2:NAV_LIGHTS_SET) }}
+''' for i,v in((1,'lights_rueck'),(2,'lights_brems'),(3,'lights_rueckfahr'),(4,'lights_nebelschluss'))))
 # switch the light sources inside only when something changes
 CONTROLS=CONTROLS.replace('@INSIDE@',''.join(f'''\t\t\t\t\t{code} (L:BUS_LastInside{i}, number) == ! if{{
 						{code} (&gt;L:BUS_LastInside{i}, number)
