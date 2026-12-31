@@ -115,7 +115,7 @@ total=float(re.search(r'(?m)^empty_weight = ([\d.]+)',fm).group(1))+350+sum(int(
 if len({x[2] for x in secs})!=1: bad.append(('uneven areas, MSFS loads them equally',secs))
 if total>float(re.search(r'max_gross_weight = ([\d.]+)',fm).group(1)): bad.append(('overweight when full',total))
 # ---- every outside light needs a circuit with the same type and number, or it never gets power
-sy=open(C+'/config/systems.cfg').read();T={'3':'NAV','5':'LANDING','6':'TAXI'}
+sy=open(C+'/config/systems.cfg').read();T={'3':'NAV','5':'LANDING','6':'TAXI','10':'CABIN'}
 for t,i in re.findall(r'(?m)^lightdef\.\d+ = Type:(\d+)#Index:(\d+)',sy):
   c=[int(q or 1) for q in re.findall(rf'(?m)^circuit\.\d+ *= *Type:CIRCUIT_LIGHT_{T[t]}(?::(\d+))?\b',sy)]
   if int(i) not in c: bad.append(('light has no circuit',T[t],i,c))

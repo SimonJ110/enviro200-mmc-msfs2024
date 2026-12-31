@@ -122,8 +122,12 @@ w(C+'/navigation_graph/navigation_graph_cargo.cfg',NAV_GRAPH)
 s=rd('systems');s=re.sub(r'(?m)^lightdef\.\d+[ \t]*=.*\n','',s)
 # Index 1 for both: there is one landing circuit (main beam) and one taxi circuit (dipped). Each sits 1 cm in front of its lens, so the flare
 # lines up with the glass. type, circuit, right, height, forward (m), degrees down
+# Inside: real light sources pointing down, 3 cm below OMSI's lamps. circuit (1 cab, 2 entrance, 3 saloon), right, height, forward
+INSIDE=[(1,.6195,2.689,4.181),(1,.0695,2.351,4.4755),(2,-.9675,2.431,4.418),(2,-.9675,2.431,3.7606),(2,-.5936,2.547,3.3906)]+[(3,0,2.78,z) for z in(2,0,-2,-4)]
 defs=[(5,1,-.853,.8245,5.246,2),(5,1,.853,.8245,5.246,2),(6,1,-1.0754,.984,5.204,5),(6,1,1.0754,.984,5.204,5)]
-s=edit(s,{'autopilot_available':'0','type':'0'},[('LIGHTS',[f'lightdef.{i} = Type:{t}#Index:{ix}#LocalPosition:{z*FT:.3f},{x*FT:.3f},{(y-RISE)*FT:.3f}#LocalRotation:{rot},0,0#EffectFile:LIGHT_ASOBO_Landing#PotentiometerIndex:1' for i,(t,ix,x,y,z,rot) in enumerate(defs)])])
+s=edit(s,{'autopilot_available':'0','type':'0'},[('LIGHTS',[f'lightdef.{i} = Type:{t}#Index:{ix}#LocalPosition:{z*FT:.3f},{x*FT:.3f},{(y-RISE)*FT:.3f}#LocalRotation:{rot},0,0#EffectFile:LIGHT_ASOBO_Landing#PotentiometerIndex:1' for i,(t,ix,x,y,z,rot) in enumerate(defs)]
+ +[f'lightdef.{i} = Type:10#Index:{ix}#LocalPosition:{z*FT:.3f},{x*FT:.3f},{(y-RISE)*FT:.3f}#LocalRotation:90,0,0#EffectFile:LIGHT_ASOBO_Spot_Large#PotentiometerIndex:1' for i,(ix,x,y,z) in enumerate(INSIDE,len(defs))]),
+ ('ELECTRICAL',['circuit.40 = Type:CIRCUIT_LIGHT_CABIN:3#Connections:bus.1#Power:30, 40, 20.0#Name:Cabin_Light_Saloon'])])
 w(C+'/config/systems.cfg',s)
 # cameras: driver's eye from the OMSI bus; outside views moved clear of the body
 s=rd('cameras');s=edit(s,{},[('VIEWS',['external_camera_distance = 55 ; feet'])]);s=edit(s,{'eyepoint':f'{(3.90-.05)*FT:.2f}, {(.699-.05)*FT:.2f}, {(1.90-.22-RISE)*FT:.2f}'})
@@ -226,7 +230,7 @@ CONTROLS='''\t\t<Component ID="BUS_Controls">
 				<UPDATE_ONCE>True</UPDATE_ONCE>
 				<UPDATE_CODE>
 					0 (&gt;L:BUS_DoorTarget, bool) 0 (&gt;L:BUS_DoorPos, number) 0 (&gt;L:BUS_Hazard, bool) 0 (&gt;L:BUS_Signal, number) 0 (&gt;L:BUS_Destination, number)
-					0 (&gt;L:BUS_LightMode, number) 0 (&gt;L:BUS_LastBeam, bool) 0 (&gt;L:BUS_LastTaxi, bool) 0 (&gt;L:BUS_Fog, bool) 0 (&gt;L:BUS_DoorLightT, number) 0 (&gt;L:BUS_DoorLight, bool) 0 (&gt;L:BUS_LightCab, bool) 0 (&gt;L:BUS_LightLower, bool)
+					0 (&gt;L:BUS_LightMode, number) 0 (&gt;L:BUS_LastBeam, bool) 0 (&gt;L:BUS_LastTaxi, bool) 0 (&gt;L:BUS_Fog, bool) -1 (&gt;L:BUS_LastInside1, number) -1 (&gt;L:BUS_LastInside2, number) -1 (&gt;L:BUS_LastInside3, number) 0 (&gt;L:BUS_DoorLightT, number) 0 (&gt;L:BUS_DoorLight, bool) 0 (&gt;L:BUS_LightCab, bool) 0 (&gt;L:BUS_LightLower, bool)
 					0 (&gt;L:BUS_SweepT, number) 0 (&gt;L:BUS_Sweep, number) (A:ELECTRICAL MASTER BATTERY, bool) (&gt;L:BUS_LastBattery, bool)
 					(A:FLAPS HANDLE INDEX, number) (&gt;L:BUS_LastFlaps, number)
 					(A:SPOILERS HANDLE POSITION, percent) 50 &gt; (&gt;L:BUS_LastSpoiler, bool)
@@ -242,7 +246,7 @@ CONTROLS='''\t\t<Component ID="BUS_Controls">
 					(L:BUS_LightMode, number) 0 == if{ 0 (&gt;L:BUS_Fog, bool) }
 					(L:BUS_DoorPos, number) 0 &gt; if{ 2 (&gt;L:BUS_DoorLightT, number) } els{ (L:BUS_DoorLightT, number) 0.0333 - 0 max (&gt;L:BUS_DoorLightT, number) }
 					(L:BUS_DoorLightT, number) 0 &gt; (L:BUS_LightMode, number) 0 &gt; and (&gt;L:BUS_DoorLight, bool)
-					(L:BUS_LightMode, number) 2 == (L:BUS_LastBeam, bool) == ! if{
+@INSIDE@					(L:BUS_LightMode, number) 2 == (L:BUS_LastBeam, bool) == ! if{
 						(L:BUS_LightMode, number) 2 == (&gt;L:BUS_LastBeam, bool)
 						100 1 (&gt;K:2:LIGHT_POTENTIOMETER_SET)
 						1 (L:BUS_LastBeam, bool) (&gt;K:2:TAXI_LIGHTS_SET)
@@ -267,6 +271,14 @@ CONTROLS='''\t\t<Component ID="BUS_Controls">
 			</UseTemplate>
 		</Component>
 '''
+# switch the light sources inside only when something changes
+CONTROLS=CONTROLS.replace('@INSIDE@',''.join(f'''\t\t\t\t\t{code} (L:BUS_LastInside{i}, number) == ! if{{
+						{code} (&gt;L:BUS_LastInside{i}, number)
+						100 1 (&gt;K:2:LIGHT_POTENTIOMETER_SET)
+						100 {i} (&gt;K:2:CABIN_LIGHTS_POWER_SETTING_SET)
+						{i} (L:BUS_LastInside{i}, number) (&gt;K:2:CABIN_LIGHTS_SET)
+					}}
+''' for i,code in((1,'(L:BUS_LightCab, bool) (L:BUS_DoorLight, bool) or'),(2,'(L:BUS_DoorLight, bool)'),(3,'(L:BUS_LightLower, bool)'))))
 STEER='(A:RUDDER POSITION, position) 50 * 50 +';DOOR='(L:BUS_DoorPos, number)'
 drv=open(paths.DRIVETRAIN,encoding='utf-8').read()
 # Must be <Behaviors>. <ModelBehaviors> is for template files, and MSFS silently ignores it here.

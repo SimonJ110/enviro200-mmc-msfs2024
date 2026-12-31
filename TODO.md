@@ -16,11 +16,13 @@
 - [ ] Handling, gear changes, braking and turning circle
 - [x] Side and rear indicators
 - [x] Headlights and front indicators
-- [ ] Side lights no longer make the whole interior and body glow
-- [ ] Headlight flare lines up with the glass; front indicators amber, not yellow
+- [x] Side lights no longer make the whole interior and body glow
+- [ ] Cab, entrance and saloon lamps light the area around them
+- [x] Headlight flare lines up with the glass
+- [ ] Front indicators amber, not yellow
 - [ ] Entrance and cab lights with doors open and side lights on
 - [x] Light knob on the mouse wheel
-- [ ] Light knob middle click: pulls out for the rear fog light
+- [x] Light knob middle click: pulls out for the rear fog light
 - [x] Cab light switch
 - [ ] Lower saloon switch works all saloon lights (upper switch is redundant)
 - [ ] Parking brake lever
@@ -29,7 +31,6 @@
 ## Later
 - [ ] Engine and door sounds
 - [ ] Wiper and wheelchair ramp controls
-- [ ] Saloon lighting that lights the interior
 - [ ] Driver's screen and ticket machine screen
 - [ ] Next-stop bells, reversing camera
 - [ ] Replace the borrowed spoiler and flap controls, if wanted
