@@ -102,11 +102,20 @@ for h,nm in((1.0,'Low'),(9.6,'Roof')):
     for x in(-4,4): pts.append((f'Body_{nm}_{"F" if z>0 else "R"}{"L" if x<0 else "R"}',f'2, {z}, {x}, {h-RISE*FT:.2f}, 3000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0'))
 s=edit(s,{},[('CONTACT_POINTS',['allow_stopped_steering = 1','max_speed_full_steering = 12 ; ft/s','max_speed_decreasing_steering = 70 ; ft/s','min_available_steering_angle_pct = 0.15']+[f'point.{i} = Name:{n}#Properties:{q}' for i,(n,q) in enumerate(pts)])])
 s=s.rstrip()+'\nflaps-position.0 = 0, -1 ; selector N\nflaps-position.1 = 1, -1 ; selector D\nflaps-position.2 = 2, -1 ; selector R\n'
-# passengers: empty by default, loaded from the MSFS weight menu. Full load at 68 kg (150 lb) each:
-# front seats 20 = 3000 lb, rear seats 29 = 4350 lb, standing 29 = 4350 lb, wheelchair user and chair = 400 lb
-STATIONS=''.join(f'\nstation_load.{i} = 0, {z}, {x}, {y}, {n}' for i,(z,x,y,n) in enumerate(((2,0,1.2,'Front seats (20)'),(-11,0,1.9,'Rear seats (29)'),(1,0,1.8,'Standing (29)'),(4,-2,.8,'Wheelchair (1)')),1))
+# passengers: empty by default, loaded from the tablet's Cargo tab, which only lists stations named in a
+# navigation graph. Full load at 68 kg (150 lb) each; wheelchair user and chair 400 lb.
+# name, forward, right, up (ft from the origin), maximum lb
+PASSENGERS=(('Front seats',2,0,1.2,3000),('Rear seats',-11,0,1.9,4350),('Standing',1,0,1.8,4350),('Wheelchair',4,-2,.8,400))
+STATIONS=''.join(f'\nstation_load.{i} = 0, {z}, {x}, {y}, {n}, 6' for i,(n,z,x,y,_) in enumerate(PASSENGERS,1))
+ids=[n.upper().replace(' ','_') for n,*_ in PASSENGERS]
+nav=['[VERSION]\nmajor = 1\nminor = 0\n',f'[MainGraph.0]\nnodes = {", ".join(ids)}\nmassSections = {", ".join(ids)}\ncoordinate_system = relative\n']
+for i,(n,z,x,y,m) in enumerate(PASSENGERS):
+    nav.append(f'[Node.{i}]\nname = {ids[i]}\ntag = CARGO\nmodelNode = ""\npos = {x}, {y}, {z}\npbh = 0, 0, 0\nspawnLoad = False\nmassSection = {ids[i]}\n')
+    nav.append(f'[MassSection.{i}]\nname = {ids[i]}\nstationLoadName = {n}\nmaxMass = {m}\nfillProportion = 1\n')
+NAV_GRAPH='\n'.join(nav)
 s=re.sub(r'(?m)^max_number_of_stations.*$',lambda q:q.group(0)+f'\nstation_load.0 = 170, {3.96*FT:.1f}, {.7*FT:.1f}, 1.3, Driver'+STATIONS,s)
 w(C+'/config/flight_model.cfg',s)
+w(C+'/navigation_graph/navigation_graph_cargo.cfg',NAV_GRAPH)
 # systems: sample electrics, bus headlights
 s=rd('systems');s=re.sub(r'(?m)^lightdef\.\d+[ \t]*=.*\n','',s);z=5.18*FT
 defs=[(5,1,-.95,.80,4),(5,1,.95,.80,4),(6,2,-.95,.80,9),(6,2,.95,.80,9)]
