@@ -21,7 +21,8 @@
 - [ ] (Paused) Cab, entrance and saloon lamps light the area around them: own light effects on recognition, wing and logo circuits, not yet seen in the sim
 - [ ] (Paused) Destination display more orange at night, if wanted
 - [x] Headlight flare lines up with the glass
-- [ ] Front indicators amber, not yellow
+- [ ] Indicators throw light (corners on the beacon and strobe circuits, side repeaters as ambient lights) and stand out beside the dipped beam
+- [ ] Dipped beam: softer light of its own, instead of the aircraft landing light with its big glare
 - [ ] Entrance and cab lights with doors open and side lights on
 - [x] Light knob on the mouse wheel
 - [x] Light knob middle click: pulls out for the rear fog light

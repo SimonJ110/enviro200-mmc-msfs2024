@@ -125,18 +125,27 @@ s=rd('systems');s=re.sub(r'(?m)^lightdef\.\d+[ \t]*=.*\n','',s)
 # light types the bus has no use for (recognition, wing, logo). lamp group, right, height, forward
 GROUPS={1:(7,'RECOGNITION','BUS_light_cab',60,4),2:(8,'WING','BUS_light_entrance',80,4),3:(9,'LOGO','BUS_light_saloon',150,6)}   # type, circuit, effect file, candela, range (m)
 INSIDE=[(1,.6195,2.689,4.181),(1,.0695,2.351,4.4755),(2,-.9675,2.431,4.418),(2,-.9675,2.431,3.7606),(2,-.5936,2.547,3.3906)]+[(3,0,2.78,z) for z in(2,0,-2,-4)]
+# Indicators throw light too. Front and rear corners: spots on the beacon (left) and strobe (right) circuits, which the bus has no other use for.
+# Side repeaters: ambient lights (type 13), which need no circuit and follow a dimmer (24 left, 25 right). Two ways, to learn which MSFS shows.
+# side, type, index, right, height, forward, rotation, effect file, dimmer
+TURN=[(sd,ty,1,sg*.9667,.9029,5.263,'0,0,0','BUS_light_turn',1) for sd,ty,sg in((1,1,-1),(2,2,1))]+[(sd,ty,1,sg*1.10,1.29,-6.34,'180,0,0','BUS_light_turn_rear',1) for sd,ty,sg in((1,1,-1),(2,2,1))]
+TURN+=[(1,13,0,-1.37,1.155,2.98,'0,0,0','BUS_light_turn_side',24),(2,13,0,1.37,1.08,3.515,'0,0,0','BUS_light_turn_side',25)]
 defs=[(5,1,-.853,.8245,5.246,2),(5,1,.853,.8245,5.246,2),(6,1,-1.0754,.984,5.204,5),(6,1,1.0754,.984,5.204,5)]
 s=edit(s,{'autopilot_available':'0','type':'0'},[('LIGHTS',[f'lightdef.{i} = Type:{t}#Index:{ix}#LocalPosition:{z*FT:.3f},{x*FT:.3f},{(y-RISE)*FT:.3f}#LocalRotation:{rot},0,0#EffectFile:LIGHT_ASOBO_Landing#PotentiometerIndex:1' for i,(t,ix,x,y,z,rot) in enumerate(defs)]
- +[f'lightdef.{i} = Type:{GROUPS[ix][0]}#Index:1#LocalPosition:{z*FT:.3f},{x*FT:.3f},{(y-RISE)*FT:.3f}#LocalRotation:0,0,0#EffectFile:{GROUPS[ix][2]}#PotentiometerIndex:1' for i,(ix,x,y,z) in enumerate(INSIDE,len(defs))])])
+ +[f'lightdef.{i} = Type:{GROUPS[ix][0]}#Index:1#LocalPosition:{z*FT:.3f},{x*FT:.3f},{(y-RISE)*FT:.3f}#LocalRotation:0,0,0#EffectFile:{GROUPS[ix][2]}#PotentiometerIndex:1' for i,(ix,x,y,z) in enumerate(INSIDE,len(defs))]
+ +[f'lightdef.{i} = Type:{ty}#Index:{ix}#LocalPosition:{z*FT:.3f},{x*FT:.3f},{(y-RISE)*FT:.3f}#LocalRotation:{rot}#EffectFile:{fx}#PotentiometerIndex:{pot}' for i,(_,ty,ix,x,y,z,rot,fx,pot) in enumerate(TURN,len(defs)+len(INSIDE))])])
 w(C+'/config/systems.cfg',s)
-def light_fx(cd,reach,rgb=(255,244,229)):
+def light_fx(cd,reach,rgb=(255,244,229),spot=None,flare=0):
   pair=lambda *names:''.join(f'{n}=0.0, 0.0\n' for n in names);xyz=lambda *t:[f'{a} {b}' for b in t for a in 'XYZ']
   c=', '.join(map(str,rgb))
   return ('[Library Effect]\nLifetime=5\nVersion=2.0\nRadius=-1\nPriority=0\n\n[Properties]\n\n[Emitter.0]\nLifetime=0.5, 0.5\nBounce=0.0\nLight=1\nNo Interpolate=1\nRate=1.0, 1.0\n'
     +pair('Delay','Drag',*xyz('Emitter Velocity','Particle Velocity','Rotation','Offset'))
     +'\n[Particle.0]\nType=19\nStatic=1\nFace=1, 1, 1\nX Scale=0.1, 0.1\nY Scale=0.1, 0.1\n'+pair('Lifetime','Z Scale','Drag','Color Rate','Fade In','Fade Out','Rotation',*xyz('Scale Rate','Offset'))
     +f'\n[ParticleAttributes.0]\nBlend Mode=2\nBounce=0.0\nColor Start={c}, 1\nColor End={c}, 1\nJitter Distance=0.0\nJitter Time=0.0\nuv1=0.0, 0.0\nuv2=1.0, 1.0\n'
-    +f'\n[LightAttributes.0]\nType=omni\nSize=0.1\nRange={reach}\nIntensity={cd}\nSoftness=1.0\nVolumetric=0\nChannelInterior=1\nChannelExterior=1\nForceFlare=0\n')
+    +f'\n[LightAttributes.0]\nType={"spot" if spot else "omni"}\nSize=0.1\nRange={reach}\nIntensity={cd}\nSoftness=1.0\n'+(f'SpotInner={spot[0]}\nSpotOuter={spot[1]}\n' if spot else '')+f'Volumetric=0\nChannelInterior=1\nChannelExterior=1\nForceFlare={flare}\n')
+AMBER=(255,120,10)
+w(f'{C}/effects/BUS_light_turn.fx',light_fx(1500,20,AMBER,(70,150),1));w(f'{C}/effects/BUS_light_turn_rear.fx',light_fx(600,14,AMBER,(70,150),1));   # the front ones sit beside the dipped beam's glare
+w(f'{C}/effects/BUS_light_turn_side.fx',light_fx(60,6,AMBER))
 for _,_,fx,cd,reach in GROUPS.values(): w(f'{C}/effects/{fx}.fx',light_fx(cd,reach))
 # cameras: driver's eye from the OMSI bus; outside views moved clear of the body
 s=rd('cameras');s=edit(s,{},[('VIEWS',['external_camera_distance = 55 ; feet'])]);s=edit(s,{'eyepoint':f'{(3.90-.05)*FT:.2f}, {(.699-.05)*FT:.2f}, {(1.90-.22-RISE)*FT:.2f}'})
@@ -288,7 +297,7 @@ CONTROLS='''\t\t<Component ID="BUS_Controls">
 					@AIRSTART@
 					0 (&gt;L:BUS_Pick, number) 0 (&gt;L:BUS_Key, bool) 0 (&gt;L:BUS_Sent, bool) 0 (&gt;L:BUS_CabDoor, bool) @MOVE0@
 					0 (&gt;L:BUS_LightMode, number) 0 (&gt;L:BUS_LastBeam, bool) 0 (&gt;L:BUS_LastTaxi, bool) 0 (&gt;L:BUS_Fog, bool) -1 (&gt;L:BUS_LastInside1, number) -1 (&gt;L:BUS_LastInside2, number) -1 (&gt;L:BUS_LastInside3, number) 0 (&gt;L:BUS_DoorLightT, number) 0 (&gt;L:BUS_DoorLight, bool) 0 (&gt;L:BUS_LightCab, bool) 0 (&gt;L:BUS_LightLower, bool)
-					0 (&gt;L:BUS_SweepT, number) 0 (&gt;L:BUS_Sweep, number) (A:ELECTRICAL MASTER BATTERY:1, bool) (&gt;L:BUS_LastBattery, bool)
+					0 24 (&gt;K:2:LIGHT_POTENTIOMETER_SET) 0 25 (&gt;K:2:LIGHT_POTENTIOMETER_SET) 0 (&gt;L:BUS_TurnWas1, bool) 0 (&gt;L:BUS_TurnWas2, bool) 0 (&gt;L:BUS_SweepT, number) 0 (&gt;L:BUS_Sweep, number) (A:ELECTRICAL MASTER BATTERY:1, bool) (&gt;L:BUS_LastBattery, bool)
 					(A:FLAPS HANDLE INDEX, number) (&gt;L:BUS_LastFlaps, number)
 					(A:SPOILERS HANDLE POSITION, percent) 50 &gt; (&gt;L:BUS_LastSpoiler, bool)
 				</UPDATE_CODE>
@@ -309,7 +318,7 @@ CONTROLS='''\t\t<Component ID="BUS_Controls">
 					(L:BUS_LightMode, number) 0 == if{ 0 (&gt;L:BUS_Fog, bool) }
 					(L:BUS_DoorPos, number) 0 &gt; if{ 2 (&gt;L:BUS_DoorLightT, number) } els{ (L:BUS_DoorLightT, number) (L:BUS_cdt, number) - 0 max (&gt;L:BUS_DoorLightT, number) }
 					(L:BUS_DoorLightT, number) 0 &gt; (L:BUS_LightMode, number) 0 &gt; and (&gt;L:BUS_DoorLight, bool)
-@INSIDE@					(L:BUS_LightMode, number) 2 == (L:BUS_LastBeam, bool) == ! if{
+@INSIDE@@TURN@					(L:BUS_LightMode, number) 2 == (L:BUS_LastBeam, bool) == ! if{
 						(L:BUS_LightMode, number) 2 == (&gt;L:BUS_LastBeam, bool)
 						100 1 (&gt;K:2:LIGHT_POTENTIOMETER_SET)
 						1 (L:BUS_LastBeam, bool) (&gt;K:2:TAXI_LIGHTS_SET)
@@ -334,6 +343,11 @@ CONTROLS='''\t\t<Component ID="BUS_Controls">
 			</UseTemplate>
 		</Component>
 '''
+# indicator light sources follow the lamps. Engine start can switch a beacon on by itself, so the real switch is checked, not our own note of it
+CONTROLS=CONTROLS.replace('@TURN@',''.join(f'''\t\t\t\t\t{esc(SIG(i))} (&gt;L:BUS_Turn{i}, bool)
+					(A:LIGHT {n}:1, bool) (L:BUS_Turn{i}, bool) == ! if{{ 100 1 (&gt;K:2:LIGHT_POTENTIOMETER_SET) 1 (L:BUS_Turn{i}, bool) (&gt;K:2:{ev}) }}
+					(L:BUS_Turn{i}, bool) (L:BUS_TurnWas{i}, bool) == ! if{{ (L:BUS_Turn{i}, bool) (&gt;L:BUS_TurnWas{i}, bool) (L:BUS_Turn{i}, bool) 100 * {23+i} (&gt;K:2:LIGHT_POTENTIOMETER_SET) }}
+''' for i,n,ev in((1,'BEACON','BEACON_LIGHTS_SET'),(2,'STROBE','STROBES_SET'))))
 # switch the light sources inside only when something changes
 CONTROLS=CONTROLS.replace('@INSIDE@',''.join(f'''\t\t\t\t\t{code} (L:BUS_LastInside{i}, number) == ! if{{
 						{code} (&gt;L:BUS_LastInside{i}, number)
