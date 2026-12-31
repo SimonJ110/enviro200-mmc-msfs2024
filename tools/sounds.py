@@ -64,8 +64,9 @@ shot('custom_sound_01','bus_door_open','Door/fdoor_opn.wav',2,'','DoorOpen',9)
 shot('custom_sound_02','bus_door_close','Door/fdoor_cls.wav',1.6,'','DoorClose',9)
 shot('custom_sound_03','bus_door_open_end','Door/fdoor_opn_hit.wav',.6,'','DoorOpened',9)
 shot('custom_sound_04','bus_door_close_end','Door/fdoor_cls_hit.wav',.6,'','DoorClosed',9)
-shot('custom_sound_05','bus_handbrake_on_out','Handbrake_on_ext.wav',.6,'Outside','ParkOn',9)
-shot('custom_instrument_sound_01','bus_handbrake_on','Handbrake_on.wav',1,'Inside','ParkOn2',9)
+# all 60 slots are in use, so the parking brake has one sound for inside and out, and the washer pump has the slot that saved
+loop('custom_sound_05','bus_washer','Wiper_Washer_loop.wav',2,'','Washer','')
+shot('custom_instrument_sound_01','bus_handbrake_on','Handbrake_on.wav',1,'','ParkOn2',9)
 shot('custom_instrument_sound_02','bus_handbrake_off','Handbrake_off.wav',1,'Inside','ParkOff',9)
 shot('custom_instrument_sound_03','bus_gear_button','Gear_Selector.wav',.9,'Inside','GearButton',9)
 shot('custom_instrument_sound_04','bus_gear_neutral','Gear_Selector_N.wav',.9,'Inside','GearNeutral',9)
@@ -75,7 +76,7 @@ shot('custom_instrument_sound_07','bus_indicator','indicator_on.wav',.6,'Inside'
 shot('custom_instrument_sound_08','bus_ignition','Ignition.wav',1.5,'Inside','PowerOn',10)
 shot('custom_sound_06','bus_air_release','Air_Release_ext.wav',.7,'Outside','AirOff',9)
 def place(f):
-  for key,node,near in(('horn','SND_FRONT',12),('wipers','SND_FRONT',3),('kneel','SND_KNEEL',5),('cab_door','SND_LEVER',4),('window','SND_LEVER',2),('engine','SND_ENGINE',6),('starter','SND_ENGINE',6),('retarder','SND_ENGINE',8),('idle_in_gear','SND_ENGINE',8),('reversing','SND_REAR',12),('air','SND_AIR',8),('road','SND_TYRES',10),('door','SND_DOOR',5),('handbrake_on_out','SND_AIR',8),('handbrake','SND_LEVER',2)):
+  for key,node,near in(('horn','SND_FRONT',12),('wipers','SND_FRONT',3),('washer','SND_FRONT',3),('kneel','SND_KNEEL',5),('cab_door','SND_LEVER',4),('window','SND_LEVER',2),('engine','SND_ENGINE',6),('starter','SND_ENGINE',6),('retarder','SND_ENGINE',8),('idle_in_gear','SND_ENGINE',8),('reversing','SND_REAR',12),('air','SND_AIR',8),('road','SND_TYRES',10),('door','SND_DOOR',5),('handbrake_on_out','SND_AIR',8),('handbrake','SND_LEVER',2)):
     if key in f: return node,near
   return 'SND_DASH',2
 def convert(out):
@@ -98,10 +99,10 @@ def triggers(blink):
   WATCH=[(ENG,['EngineOn'],['EngineOff']),(BAT,['PowerOn'],[]),
    ('(L:BUS_DoorTarget, bool) (L:BUS_DoorPos, number) 0 > and',['DoorOpen'],[]),('(L:BUS_DoorTarget, bool) ! (L:BUS_DoorPos, number) 0 > and',['DoorClose'],[]),
    ('(L:BUS_DoorPos, number) 99 >',['DoorOpened'],[]),('(L:BUS_DoorPos, number) 1 <',['DoorClosed'],[]),
-   ('(A:BRAKE PARKING POSITION, bool)',['ParkOn','ParkOn2'],['ParkOff']),('(L:BUS_Selector, number) 1 ==',['GearButton'],[]),('(L:BUS_Selector, number) 2 ==',['GearButton'],[]),('(L:BUS_Selector, number) 0 ==',['GearNeutral'],[]),
+   ('(A:BRAKE PARKING POSITION, bool)',['ParkOn2'],['ParkOff']),('(L:BUS_Selector, number) 1 ==',['GearButton'],[]),('(L:BUS_Selector, number) 2 ==',['GearButton'],[]),('(L:BUS_Selector, number) 0 ==',['GearNeutral'],[]),
    sw('(L:BUS_LightMode, number) 0 >'),sw('(L:BUS_LightMode, number) 1 >'),sw('(L:BUS_Fog, bool)'),sw('(L:BUS_LightCab, bool)'),sw('(L:BUS_LightLower, bool)'),sw('(L:BUS_Hazard, bool)'),('(L:BUS_Signal, number) 0 >',['StalkOn'],['StalkOff']),('(L:BUS_Main, bool) (L:BUS_FlashT, number) 0 > or',['StalkOn'],['StalkOff']),sw('(L:BUS_KneelBtn, number) 0 == !'),('(L:BUS_KneelMove, number) 0 <',['KneelDownStart'],['KneelDownEnd']),('(L:BUS_KneelMove, number) 0 >',['KneelUpStart'],['KneelUpEnd']),(blink,['Tick'],[]),('(L:BUS_CabDoor, bool)',['CabOpen'],['CabClose']),('(L:BUS_WipeN, bool)',['Wipe'],['Wipe']),('(L:BUS_Key, bool)',['PanelKey'],['PanelKey']),('(L:BUS_Sent, bool)',['SignChange'],['SignChange']),('(L:BUS_Compressor, bool)',[],['AirOff'])]
   names=list(dict.fromkeys(n for _,a,b in WATCH for n in a+b))
-  first='0 (>L:BUS_SndReady, number) '+' '.join(f'0 (>L:BUS_Snd{n}, number)' for n in names+['Engine','Retarder','Rolling','Reversing','Starter','Window','Blind','InGear','KneelDown','KneelUp','Horn'])+' '+' '.join(f'-1 (>L:BUS_Dim{d}, number)' for d in(DIM_RPM,DIM_LOAD,DIM_SPEED))
+  first='0 (>L:BUS_SndReady, number) '+' '.join(f'0 (>L:BUS_Snd{n}, number)' for n in names+['Engine','Retarder','Rolling','Reversing','Starter','Window','Blind','InGear','KneelDown','KneelUp','Horn','Washer'])+' '+' '.join(f'-1 (>L:BUS_Dim{d}, number)' for d in(DIM_RPM,DIM_LOAD,DIM_SPEED))
   run=['(L:BUS_SndReady, number) 1 + 60 min (>L:BUS_SndReady, number)']          # nothing clicks while the bus is loading
   run+=[f'(L:BUS_Snd{n}, number) 1 - 0 max (>L:BUS_Snd{n}, number)' for n in names]
   for i,(c,up,down) in enumerate(WATCH):
@@ -114,6 +115,7 @@ def triggers(blink):
   # gearbox hum while stopped in gear; the Voith lets go by itself when held on the foot brake
   run+=['(L:BUS_RPM, number) 400 > (L:BUS_Selector, number) 0 > and (L:BUS_v, number) abs 1.5 < and (A:BRAKE LEFT POSITION, position) (A:BRAKE RIGHT POSITION, position) max 0.2 < and (>L:BUS_SndInGear, number)']
   run+=['(L:BUS_WindowT, number) (L:BUS_WindowPos, number) - abs 1 > (>L:BUS_SndWindow, number)','(L:BUS_BlindFrontT, number) (L:BUS_BlindFrontPos, number) - abs 1 > (L:BUS_BlindSideT, number) (L:BUS_BlindSidePos, number) - abs 1 > or (>L:BUS_SndBlind, number)']
+  run+=[f'(L:BUS_WashT, number) 0 > {BAT} and (>L:BUS_SndWasher, number)']
   run+=[f'(L:BUS_Horn, bool) {BAT} and (>L:BUS_SndHorn, number)']
   run+=['(L:BUS_KneelMove, number) 0 < (>L:BUS_SndKneelDown, number)','(L:BUS_KneelMove, number) 0 > (>L:BUS_SndKneelUp, number)']
   for d,c in((DIM_RPM,f'(L:BUS_RPM, number) {RPM0} max {RPM1} min {RPM0} / ln {100/math.log(RPM1/RPM0):.3f} *'),(DIM_LOAD,'(L:BUS_Pedal, number) 100 *'),(DIM_SPEED,'(L:BUS_v, number) abs 3.6 * 100 min')):

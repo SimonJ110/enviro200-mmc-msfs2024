@@ -139,3 +139,5 @@ for m,n in((1,'intermittent'),(2,'slow'),(3,'fast')):
   for r,l in((a[3],a[4]) for a in o): assert (l<=r+1e-6) if r<1 else (l>=r-1e-6 or r<1.12),(r,l)
   S['L:BUS_Wiper']=0.;assert wrun(S,6)[-1][:2]==(0,0);print(f'wipers {n}: {k} wipes a minute, parks when switched off')
 S=fresh();S['L:BUS_Wiper']=2.;wrun(S,1);S['A:ELECTRICAL MASTER BATTERY:1']=0.;a=wrun(S,.1)[-1];assert wrun(S,2)[-1]==a and a[0]>0;print(f'one wipe takes {one:.1f} s; power off stops them where they are')
+S=fresh();wev(S,'RightSingle');o=wrun(S,2);p_=S['L:BUS_SndWasher'];wev(S,'RightRelease');o+=wrun(S,15);k=count([(0,0,0)]+o);assert p_ and not S['L:BUS_SndWasher'] and o[-1][:2]==(0,0) and 2<=k<=4,k;print(f'washer held 2 s: pump sounds while held, {k} wipes in all, then parks')
+S=fresh();wev(S,'RightSingle');wrun(S,14);assert not S['L:BUS_SndWasher'];print('washer: release missed, stops by itself')
