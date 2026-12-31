@@ -40,3 +40,4 @@
 - [ ] Driver's screen and ticket machine screen
 - [ ] Next-stop bells, reversing camera
 - [ ] Replace the borrowed spoiler and flap controls, if wanted
+- [ ] **Later: GSX passengers.** Plan is to use GSX persistent (seated) passengers, with stairs flagged as ignored in GSX. Needs: a GSX aircraft profile using the front doors, the 49 seat positions taken from the model, and the passenger count matched to the EFB load. Unknown: whether GSX will seat people in an aircraft that isn't on its supported list.
