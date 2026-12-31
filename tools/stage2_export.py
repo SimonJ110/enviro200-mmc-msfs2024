@@ -13,7 +13,8 @@ SRC=paths.STAGE1+'textures/';OUT=paths.STAGE2;TX=OUT+'texture/'
 for d in('texture','model'): os.makedirs(OUT+d,exist_ok=True)
 C=bpy.data.collections;D=bpy.data.objects
 # ---- keep / drop
-STATES={'ext_lights_brake_115','ext_lights_indicator_left_rear_115','ext_lights_indicator_right_rear_115','dashboard_display','dashboard_button_15-nocabfan','dashboard_button_16-noaircon'}
+STATES={'ext_lights_brake_115','ext_lights_indicator_left_rear_115','ext_lights_indicator_right_rear_115','dashboard_display','dashboard_button_15-nocabfan','dashboard_button_16-noaircon',
+ 'dashboard_display_bell','dashboard_display_bell_grey','display_symbols_disabledbell','lawo_bus-stopping2'}   # bell symbols on the dash screen, and the saloon's Bus Stopping sign
 C['Screens and switchable states'].hide_viewport=False
 for n in STATES:
   o=D[n];[c.objects.unlink(o) for c in list(o.users_collection)];C['Bus shared'].objects.link(o)
@@ -96,6 +97,13 @@ def tex(img,alpha=None):
   p=TX+nm+'.png';q.save(p);cache[k]=i=bpy.data.images.load(p);return i
 used={m for o in D if o.type=='MESH' for m in o.data.materials if m}
 stat=collections.Counter()
+def lit(name,colour,mask,alpha=False):
+  # OMSI multiplies a light map by the picture, MSFS adds it on top, so the lit picture has to be made: colour where the mask is bright
+  from PIL import ImageChops
+  a=Image.open(SRC+colour).convert('RGB');k=Image.open(SRC+mask).convert('RGBA');k=(k.getchannel('A') if alpha else k.convert('L')).resize(a.size)
+  q=ImageChops.multiply(a,Image.merge('RGB',(k,k,k)));q=q.resize((pot(q.width),pot(q.height)),Image.LANCZOS);q.save(TX+name);return bpy.data.images.load(TX+name)
+LIT={'dashboard_display_lm_green':('bus_bell_green_lit.png','dashboard_display_lm_green.png','dashboard_icon_lm.png'),'dashboard_display_lm_grey':('bus_bell_grey_lit.png','dashboard_display_lm_grey.png','dashboard_icon_lm.png'),
+ 'dashboard_display_symbols.001':('bus_bell_chair_lit.png','dashboard_display_symbols.png','dashboard_icon_lm.png'),'bus_stopping_haltewunschlampe':('bus_stopping_lit.png','bus_stopping_n.png','bus_stopping.png',True)}
 def setp(m,**k):
   for a,v in k.items(): setattr(m,'msfs_'+a,v)
 for m in sorted(used,key=lambda m:m.name):
@@ -114,6 +122,8 @@ for m in sorted(used,key=lambda m:m.name):
   if m.name.startswith('stickers') : setp(m,draw_order_offset=2)
   if m.name.startswith('dashboard_display') and 'symbols' not in m.name: setp(m,base_color_factor=(.01,.01,.012,1),roughness_factor=.2)   # OMSI draws this screen by script; show it switched off
   if ec: setp(m,emissive_texture=tex(ec),emissive_factor=(1,1,1),emissive_scale=1);stat['emissive']+=1
+  if m.name in LIT: setp(m,emissive_texture=lit(*LIT[m.name]));stat['lit pictures']+=1
+  if m.name=='dashboard_display_symbols.001': setp(m,base_color_factor=(.01,.01,.012,1),roughness_factor=.2)   # its picture has a grey background; the screen is dark
   stat[m.msfs_alpha_mode]+=1
 # ---- dashboard dials (angles from the OMSI cockpit file: 243 degrees at 129 km/h and at 3000 rpm)
 import math
@@ -276,6 +286,26 @@ for fc in [fc for l_ in act.layers for s_ in l_.strips for b_ in s_.channelbags 
   stat['ramp hinge']+=1
 c0,c1=[mathutils.Vector(rp.bound_box[i]) for i in(0,6)];g_=.02
 box('HIT_ramp',(c0.x-g_,c1.x+g_),(c0.y-g_,c1.y+g_),(c0.z-g_,c1.z+g_),TARGET,'ext');o=D['HIT_ramp'];o.parent=pv;o.matrix_parent_inverse=rp.matrix_parent_inverse.copy();o.matrix_basis=rp.matrix_basis.copy()
+# bell pushes: twelve on the poles in one part, one by the wheelchair space. Each gets a target a little bigger than itself
+def pushes(src,name):
+  o=D[src];bm=bmesh.new();bm.from_mesh(o.data);seen=set();G=[]
+  for v in bm.verts:
+    if v in seen: continue
+    todo=[v];g=[];seen.add(v)
+    while todo:
+      a=todo.pop();g.append(o.matrix_world@a.co)
+      for e_ in a.link_edges:
+        b=e_.other_vert(a)
+        if b not in seen: seen.add(b);todo.append(b)
+    m_=sum(g,mathutils.Vector())/len(g);near=[q for q in G if (sum(q,mathutils.Vector())/len(q)-m_).length<.2]
+    if near: near[0].extend(g)
+    else: G.append(g)
+  bm.free();V,F=[],[]
+  for g in G:
+    lo=[min(p[i] for p in g)-.03 for i in range(3)];hi=[max(p[i] for p in g)+.03 for i in range(3)];n=len(V)
+    V+=[(x,y,z) for x in(lo[0],hi[0]) for y in(lo[1],hi[1]) for z in(lo[2],hi[2])];F+=[tuple(n+i for i in f) for f in((0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3))]
+  finish(name,V,F,TARGET,'ext');stat[name]=len(G)
+pushes('stop_bells_115','HIT_bells');pushes('stop_bells_disabled_115','HIT_bell_chair')
 hx=ha.copy();hx.data=ha.data.copy();hx.name='cab_door_handle_out';kind[hx.name]='ext'   # a visible latch in the outside model, for clicks on foot
 for c_ in ha.users_collection: c_.objects.link(hx)
 # how hard the lamp glass glows, as Simon knows them from the real bus: the rear fog light is the one nobody can miss

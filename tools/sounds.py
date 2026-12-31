@@ -17,7 +17,9 @@ BANDS=((660,((470,0),(486,.7),(660,1),(740,.7),(800,0))),(800,((720,0),(780,.7),
  (1200,((1060,0),(1240,.7),(1300,1),(1360,.7),(1560,0))),(1400,((1300,0),(1500,.7),(1560,1),(1600,.7),(1760,0))),(1700,((1560,0),(1720,.7),(1760,1),(1800,.7),(1940,0))),
  (1900,((1760,0),(1900,.7),(1940,1),(1980,.7),(2100,0))),(2100,((1940,0),(2080,.7),(2150,1),(2200,1))))
 LOAD=((1600,((660,0),(1100,.7),(1600,1),(1700,.7),(1800,0))),(1800,((1600,0),(1700,.7),(1800,1),(2100,1),(2125,0))))
-RETARD=(('vlow',15,((0,0),(15,1),(20,0))),('low',20,((15,0),(20,1),(35,0))),('mid',35,((20,0),(35,1),(50,0))),('high',50,((35,0),(50,1),(55,0))),('vhigh',55,((50,0),(55,1))))
+# two recordings left out to make room for the bells: the retarder above 50 km/h and the engine at full revs heard from outside. The next one
+# down carries on instead, with its pitch still rising
+RETARD=(('vlow',15,((0,0),(15,1),(20,0))),('low',20,((15,0),(20,1),(35,0))),('mid',35,((20,0),(35,1),(50,0))),('high',50,((35,0),(50,1))))
 loud=lambda g:round(100*g*g,1)               # MSFS volume is a power scale: 50 is -3 dB
 def curve(kind,dimmer,points): return f'\t\t\t<{kind}Curve SimVar="LIGHT POTENTIOMETER" Units="PERCENT" Index="{dimmer}">\n'+''.join(f'\t\t\t\t<Point SimValue="{a:.2f}" Output="{b:g}"/>\n' for a,b in points)+f'\t\t\t</{kind}Curve>\n'
 rpmpitch=lambda base:curve('Pitch',DIM_RPM,[(pct(r),round(r/base,4)) for r in range(RPM0,RPM1+1,100)])
@@ -28,13 +30,14 @@ def rpmvol(pts):
   return curve('Volume',DIM_RPM,p)
 LOOPS=[];SHOTS=[]                             # slot, file, source, gain, view, trigger, curves
 # places on the bus: right, height above road, forward (metres)
-PLACES={'SND_ENGINE':(0,.842,-5.76),'SND_REAR':(.68,.965,-6.04),'SND_AIR':(.75,.52,-1.7),'SND_TYRES':(0,.3,0),'SND_KNEEL':(.97,.478,2.98),'SND_FRONT':(0,1.4,5.3),'SND_DOOR':(-.96,1.4,4.09),'SND_DASH':(.73,1.6,4.94),'SND_LEVER':(1.1,1.4,4.4)}
+PLACES={'SND_ENGINE':(0,.842,-5.76),'SND_REAR':(.68,.965,-6.04),'SND_AIR':(.75,.52,-1.7),'SND_TYRES':(0,.3,0),'SND_KNEEL':(.97,.478,2.98),'SND_FRONT':(0,1.4,5.3),'SND_BELL':(0,2.2,2),'SND_DOOR':(-.96,1.4,4.09),'SND_DASH':(.73,1.6,4.94),'SND_LEVER':(1.1,1.4,4.4)}
 def loop(*a): LOOPS.append(a)
 def shot(*a): SHOTS.append(a)                 # slot, file, source, gain, view, trigger name, longest (s)
 work=curve('Volume',DIM_LOAD,((0,64),(100,100)))
 for i,(b,p) in enumerate(BANDS,1):
   loop(f'custom_ground_sound_{i:02d}',f'bus_engine_in_{b}',f'{E}interior/Cummins_ISB4@{b}.wav',1.2,'Inside','Engine',rpmpitch(b)+rpmvol(p)+work)
-  loop(f'custom_misc_sound_{i:02d}',f'bus_engine_out_{b}',f'{E}exterior/Cummins_ISB4@{b}.wav',1,'Outside','Engine',rpmpitch(b)+rpmvol(p))
+  if b==1900: p=((1760,0),(1900,.7),(1940,1),(2200,1))
+  if b!=2100: loop(f'custom_misc_sound_{i:02d}',f'bus_engine_out_{b}',f'{E}exterior/Cummins_ISB4@{b}.wav',1,'Outside','Engine',rpmpitch(b)+rpmvol(p))
 for i,(b,p) in enumerate(LOAD,9): loop(f'custom_ground_sound_{i:02d}',f'bus_engine_load_{b}',f'{E}interior/Cummins_ISB_load@{b}.wav',1,'Inside','Engine',rpmpitch(b)+rpmvol(p)+curve('Volume',DIM_LOAD,((0,0),(25,60),(50,100),(100,100))))
 for i,(n,v,p) in enumerate(RETARD,1): loop(f'custom_rain_sound_{i:02d}',f'bus_retarder_{n}',f'Voith/retarder-{n}.wav',4,'','Retarder',curve('Pitch',DIM_SPEED,((v*.5,.5),(v,1),(v*2,2)))+curve('Volume',DIM_SPEED,[(a,loud(g)) for a,g in p]))
 loop('custom_rain_sound_06','bus_road','Road_Noise.wav',5,'','Rolling',curve('Pitch',DIM_SPEED,((8,.1),(40,.5),(80,1),(100,1.25)))+curve('Volume',DIM_SPEED,[(v,loud(g)) for v,g in((0,0),(5,.12),(15,.3),(30,.55),(50,.8),(80,1))]))
@@ -62,8 +65,11 @@ shot('custom_misc_sound_11','bus_engine_stops_out',E+'exterior/Cummins_ISB4_off.
 shot('custom_misc_sound_12','bus_engine_stops_in',E+'interior/Cummins_ISB4_off_int.wav',2.5,'Inside','EngineOff',14)
 shot('custom_sound_01','bus_door_open','Door/fdoor_opn.wav',2,'','DoorOpen',9)
 shot('custom_sound_02','bus_door_close','Door/fdoor_cls.wav',1.6,'','DoorClose',9)
+shot('custom_misc_sound_08','bus_bell','Stopbell_front.wav',1.6,'','Bell',9)
+shot('custom_rain_sound_05','bus_bell_chair','Stopbell_disabled.wav',1,'','BellChair',9)
 # the thud at the end of each door movement is mixed into the door's own sound, which leaves two slots for the wheelchair ramp
-THUD={'bus_door_open':('Door/fdoor_opn_hit.wav',.6,100/47),'bus_door_close':('Door/fdoor_cls_hit.wav',.6,100/50)}
+THUD={'bus_bell':('Stopbell_rear.wav',.4,0),   # the original's front and rear bells ring together
+ 'bus_door_open':('Door/fdoor_opn_hit.wav',.6,100/47),'bus_door_close':('Door/fdoor_cls_hit.wav',.6,100/50)}
 shot('custom_sound_03','bus_ramp_down','Ramp_open.wav',2,'','RampDown',9)
 shot('custom_sound_04','bus_ramp_stowed','Ramp_close.wav',2,'','RampStowed',9)
 # all 60 slots are in use, so the parking brake has one sound for inside and out, and the washer pump has the slot that saved
@@ -78,7 +84,7 @@ shot('custom_instrument_sound_07','bus_indicator','indicator_on.wav',.6,'Inside'
 shot('custom_instrument_sound_08','bus_ignition','Ignition.wav',1.5,'Inside','PowerOn',10)
 shot('custom_sound_06','bus_air_release','Air_Release_ext.wav',.7,'Outside','AirOff',9)
 def place(f):
-  for key,node,near in(('ramp','SND_DOOR',5),('horn','SND_FRONT',12),('wipers','SND_FRONT',3),('washer','SND_FRONT',3),('kneel','SND_KNEEL',5),('cab_door','SND_LEVER',4),('window','SND_LEVER',2),('engine','SND_ENGINE',6),('starter','SND_ENGINE',6),('retarder','SND_ENGINE',8),('idle_in_gear','SND_ENGINE',8),('reversing','SND_REAR',12),('air','SND_AIR',8),('road','SND_TYRES',10),('door','SND_DOOR',5),('handbrake_on_out','SND_AIR',8),('handbrake','SND_LEVER',2)):
+  for key,node,near in(('bell','SND_BELL',7),('ramp','SND_DOOR',5),('horn','SND_FRONT',12),('wipers','SND_FRONT',3),('washer','SND_FRONT',3),('kneel','SND_KNEEL',5),('cab_door','SND_LEVER',4),('window','SND_LEVER',2),('engine','SND_ENGINE',6),('starter','SND_ENGINE',6),('retarder','SND_ENGINE',8),('idle_in_gear','SND_ENGINE',8),('reversing','SND_REAR',12),('air','SND_AIR',8),('road','SND_TYRES',10),('door','SND_DOOR',5),('handbrake_on_out','SND_AIR',8),('handbrake','SND_LEVER',2)):
     if key in f: return node,near
   return 'SND_DASH',2
 def convert(out):
@@ -103,7 +109,7 @@ def triggers(blink):
   sw=lambda c:(c,['SwitchOn'],['SwitchOff'])
   WATCH=[(ENG,['EngineOn'],['EngineOff']),(BAT,['PowerOn'],[]),
    ('(L:BUS_DoorTarget, bool) (L:BUS_DoorPos, number) 0 > and',['DoorOpen'],[]),('(L:BUS_DoorTarget, bool) ! (L:BUS_DoorPos, number) 0 > and',['DoorClose'],[]),
-   ('(L:BUS_RampPos, number) 1 >=',['RampDown'],[]),('(L:BUS_RampPos, number) 0 <=',['RampStowed'],[]),
+   ('(L:BUS_BellN, bool)',['Bell'],['Bell']),('(L:BUS_BellChairN, bool)',['BellChair'],['BellChair']),('(L:BUS_RampPos, number) 1 >=',['RampDown'],[]),('(L:BUS_RampPos, number) 0 <=',['RampStowed'],[]),
    ('(A:BRAKE PARKING POSITION, bool)',['ParkOn2'],['ParkOff']),('(L:BUS_Selector, number) 1 ==',['GearButton'],[]),('(L:BUS_Selector, number) 2 ==',['GearButton'],[]),('(L:BUS_Selector, number) 0 ==',['GearNeutral'],[]),
    sw('(L:BUS_LightMode, number) 0 >'),sw('(L:BUS_LightMode, number) 1 >'),sw('(L:BUS_Fog, bool)'),sw('(L:BUS_LightCab, bool)'),sw('(L:BUS_LightLower, bool)'),sw('(L:BUS_Hazard, bool)'),('(L:BUS_Signal, number) 0 >',['StalkOn'],['StalkOff']),('(L:BUS_Main, bool) (L:BUS_FlashT, number) 0 > or',['StalkOn'],['StalkOff']),sw('(L:BUS_KneelBtn, number) 0 == !'),('(L:BUS_KneelMove, number) 0 <',['KneelDownStart'],['KneelDownEnd']),('(L:BUS_KneelMove, number) 0 >',['KneelUpStart'],['KneelUpEnd']),(blink,['Tick'],[]),('(L:BUS_CabDoor, bool)',['CabOpen'],['CabClose']),('(L:BUS_WipeN, bool)',['Wipe'],['Wipe']),('(L:BUS_Key, bool)',['PanelKey'],['PanelKey']),('(L:BUS_Sent, bool)',['SignChange'],['SignChange']),('(L:BUS_Compressor, bool)',[],['AirOff'])]
   names=list(dict.fromkeys(n for _,a,b in WATCH for n in a+b))

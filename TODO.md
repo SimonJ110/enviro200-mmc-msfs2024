@@ -38,11 +38,12 @@
 - [x] Master switch turns everything off, and the compressor only fills the tanks with the engine running
 
 ## Later
-- [ ] More sounds: turbo, brake squeal, stop bell
+- [ ] More sounds: turbo, brake squeal
 - [x] Horn (middle of the steering wheel), wipers and washer (bottom of the windscreen)
 - [x] Wheelchair ramp: click to fold out and in, on foot only, meets the road at any ride height
 - [ ] Rain cleared from the windscreen by the wipers, and visible washer spray
 - [ ] Driver's screen and ticket machine screen
-- [ ] Next-stop bells, reversing camera
+- [ ] Stop bells: pushes ring, signs and dash symbol light, opening the doors resets them (built, to confirm in the sim)
+- [ ] Reversing camera
 - [ ] Replace the borrowed spoiler and flap controls, if wanted
 - [ ] **Later: GSX passengers.** Plan is to use GSX persistent (seated) passengers, with stairs flagged as ignored in GSX. Needs: a GSX aircraft profile using the front doors, the 49 seat positions taken from the model, and the passenger count matched to the EFB load. Unknown: whether GSX will seat people in an aircraft that isn't on its supported list.

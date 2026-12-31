@@ -14,6 +14,7 @@ First drivable, walkable version. Tested in MSFS 2024 except where noted.
 - Passenger weight from the tablet's Cargo tab, in four equal areas, with the real gross weight. The drivetrain feels the load.
 - Kneeling: hold the dash buttons to lower or raise the front by up to 80 mm. It needs the parking brake on, uses air, and levels itself when the brake is released.
 - Wheelchair ramp, folded out and in by clicking it on foot. As on the real bus, the driver has to leave the cab to use it. Its angle follows the suspension, so the edge meets the road standing, kneeling or loaded, and the mouse wheel lifts it onto a kerb. While it is out the parking brake and doors are held.
+- Stop bells: twelve pushes down the saloon and one at the wheelchair space, clicked on foot. Both Bus Stopping signs light, and the dash symbol flashes three times and stays on. Opening the doors resets everything (not yet confirmed in the sim).
 - Two air tanks with working dials and a low air warning. The brakes, doors and kneeling use air.
 - Three rear-facing views in place of mirrors, which MSFS 2024 does not support.
 
@@ -61,7 +62,7 @@ First drivable, walkable version. Tested in MSFS 2024 except where noted.
 - The avatar needs about 1.1 m of space, so the solid part of each seat is set back from the aisle.
 
 ### Still to do
-- Stop bells, driver's screen, ticket machine and GSX passengers. See [TODO.md](TODO.md).
+- Driver's screen, ticket machine and GSX passengers. See [TODO.md](TODO.md).
 
 ## 23 December 2026
 

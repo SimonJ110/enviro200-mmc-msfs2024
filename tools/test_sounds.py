@@ -184,3 +184,26 @@ S['L:BUS_DoorTarget']=0.;tick(S,2);assert S['L:BUS_DoorPos']==100
 S['A:BRAKE PARKING POSITION']=0.;tick(S,.1);assert S['A:BRAKE PARKING POSITION']==1;print('doors and parking brake: both held while it is out')
 event(S,'HIT_ramp','LeftSingle');tick(S,1);S['A:BRAKE PARKING POSITION']=0.;tick(S,.1);assert S['A:BRAKE PARKING POSITION']==1;tick(S,3);assert S['L:BUS_RampTurn']==0 and S['L:BUS_RampKerb']==0
 S['A:BRAKE PARKING POSITION']=0.;S['L:BUS_DoorTarget']=0.;tick(S,3);assert S['A:BRAKE PARKING POSITION']==0 and S['L:BUS_DoorPos']==0;print('folded in again: doors shut and the brake comes off')
+# ---- bells: signs and dash symbol light, stay lit, and go out when the doors open
+from xml.etree import ElementTree
+int_=open(C+'/model/BUS_E200MMC_INT.xml').read()
+def shown(S,node,what):
+  c=html.unescape(re.search(r'<Component ID="'+node+r'".*?<'+what+r'>(.*?)</'+what+'>',int_,re.S).group(1));return run(tok(c),S)[-1]
+def lit(S): return tuple(bool(x) for x in(shown(S,'interior_cab_stopping_sign','EMISSIVE_CODE'),shown(S,'lawo_bus_stopping2','EMISSIVE_CODE'),shown(S,'dashboard_display_bell','VISIBILITY_CODE'),shown(S,'dashboard_display_bell_grey','VISIBILITY_CODE'),shown(S,'display_symbols_disabledbell','VISIBILITY_CODE')))
+def heard(S,k,secs):
+  n=0;was=S.get('L:BUS_Snd'+k,0)>.5
+  for _ in range(round(secs*60)): tick(S,1/60);now=S['L:BUS_Snd'+k]>.5;n+=now and not was;was=now
+  return n
+S=parked();assert lit(S)==(False,)*5
+event(S,'HIT_bells','LeftSingle');rings=0;pat='';was=False
+for i in range(240):
+  tick(S,1/60);now=S['L:BUS_SndBell']>.5;rings+=now and not was;was=now;l_=lit(S);assert l_[0] and l_[1] and l_[2]!=l_[3] and not l_[4]
+  if i%30==15: pat+='G' if l_[2] else 'g'
+print('bell: one ring, both signs lit, dash symbol every half second (G green, g grey):',pat,'rings',rings);assert rings==1 and pat=='GgGgGgGG'
+event(S,'HIT_bells','LeftSingle');assert heard(S,'Bell',1)==1;print('second press rings again, signs stay lit')
+tick(S,60);assert lit(S)==(True,True,True,False,False)
+S['L:BUS_DoorTarget']=1.;tick(S,.1);assert lit(S)==(False,)*5;print('doors start to open: everything resets')
+tick(S,3);event(S,'HIT_bells','LeftSingle');tick(S,.1);assert lit(S)==(False,)*5
+S['L:BUS_DoorTarget']=0.;tick(S,4);assert lit(S)==(False,)*5
+event(S,'HIT_bell_chair','LeftSingle');assert heard(S,'BellChair',1)==1 and lit(S)==(True,True,False,False,True);event(S,'HIT_bells','LeftSingle');tick(S,4);assert lit(S)==(True,True,True,False,True);print('wheelchair bell: its own sound and symbol, both can be lit together')
+S['A:ELECTRICAL MASTER BATTERY:1']=0.;tick(S,.1);assert lit(S)==(False,)*5;event(S,'HIT_bells','LeftSingle');assert heard(S,'Bell',1)==0;print('master switch off: dark and silent')

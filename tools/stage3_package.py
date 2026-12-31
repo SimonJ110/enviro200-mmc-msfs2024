@@ -212,7 +212,7 @@ LAMP={'did_display_lowair':f'(L:BUS_Air1, number) 5.5 < (L:BUS_Air2, number) 5.5
  'cockpit_light_feststellbremse':f'(A:BRAKE PARKING POSITION, bool) {BAT} and','cockpit_light_batterie':f'{IGN} ! {BAT} and',
  'cockpit_tuertaster1':f'(L:BUS_DoorPos, number) 50 > {BAT} and','cockpit_tuertaster2':f'(L:BUS_DoorPos, number) 50 > {BAT} and','':f'{BAT} 0.6 *'}
 LAMP['lcd']=BAT;LAMP.update({'kneel_dn':f'(L:BUS_KneelBtn, number) 0 < {BAT} and','kneel_up':f'(L:BUS_KneelBtn, number) 0 > {BAT} and'})
-SPECIAL={'dashboard_display':'0','dashboard_button_fog_light':f'(L:BUS_Fog, bool) {BAT} and','gear_selector_d':f'(L:BUS_Selector, number) 1 == 0.9 * 0.1 + {BAT} *','gear_selector_n':f'(L:BUS_Selector, number) 0 == 0.9 * 0.1 + {BAT} *','gear_selector_r':f'(L:BUS_Selector, number) 2 == 0.9 * 0.1 + {BAT} *',
+SPECIAL={'dashboard_display':'0','dashboard_display_bell':BAT,'dashboard_display_bell_grey':BAT,'display_symbols_disabledbell':BAT,'dashboard_button_fog_light':f'(L:BUS_Fog, bool) {BAT} and','gear_selector_d':f'(L:BUS_Selector, number) 1 == 0.9 * 0.1 + {BAT} *','gear_selector_n':f'(L:BUS_Selector, number) 0 == 0.9 * 0.1 + {BAT} *','gear_selector_r':f'(L:BUS_Selector, number) 2 == 0.9 * 0.1 + {BAT} *',
  'dashboard_door_open_display':f'(L:BUS_DoorPos, number) 2 > {BAT} and'}
 n=len(DESTINATIONS)
 # the sample aircraft has three batteries and engine start turns them all on, so the master switch must turn them all off
@@ -246,6 +246,14 @@ FOOT={'int_door_button':('int',DOORS,'Emergency door button'),'cab_door_handle':
  'ext_door_button':('ext',DOORS,'Emergency door button'),'HIT_door_in2':('ext',DOORS,'Emergency door button'),'HIT_seat_back':('ext',f'{INCAB} ! if{{ {GETIN} }}','Sit in the cab'),'HIT_cab_door_top':('ext',CABDOOR,CABTIP),
  'HIT_door_out':('ext',DOORS,'Emergency door button',(-1.25,1.0,3.28),(12,14,12),''),'HIT_door_in':('ext',DOORS,'Emergency door button',(-1.0,2.0,3.7),(10,14,10),''),
  'HIT_seat_base':('ext',GETIN,'Sit in the cab',(.7,1.3,4.08),(12,14,12),''),'HIT_cab_door':('ext',CABDOOR,CABTIP,(-.05,1.0,4.0),(12,14,12),'')}
+# bells: any push rings and lights the signs until the doors open. The wheelchair push has its own bell and its own symbol on the dash
+RING=lambda v,s:f'{BAT} if{{ 1 (>L:BUS_{v}, bool) (L:BUS_{s}, bool) ! (>L:BUS_{s}, bool) }}'
+FOOT.update({'HIT_bells':('ext',RING('StopReq','BellN')+f' {BAT} if{{ 0 (>L:BUS_StopT, number) }}','Ring the bell'),'HIT_bell_chair':('ext',RING('StopChair','BellChairN'),'Ring the bell: wheelchair space')})
+STOP_ON='(L:BUS_StopReq, bool) (L:BUS_StopChair, bool) or';STOP_FLASH='(L:BUS_StopT, number) 3 >= (L:BUS_StopT, number) 1 % 0.5 < or'
+BELLS=f'(L:BUS_DoorPos, number) 0 > {BAT} ! or if{{ 0 (>L:BUS_StopReq, bool) 0 (>L:BUS_StopChair, bool) }} (L:BUS_StopReq, bool) if{{ (L:BUS_StopT, number) (L:BUS_cdt, number) + 3 min (>L:BUS_StopT, number) }} els{{ 0 (>L:BUS_StopT, number) }}'
+BELL0=' '.join(f'0 (>L:BUS_{k}, bool)' for k in('StopReq','StopChair','BellN','BellChairN'))+' 0 (>L:BUS_StopT, number)'
+LAMP['haltewunschlampe']=f'{STOP_ON} {BAT} and'
+BELLSHOW={'dashboard_display_bell':f'(L:BUS_StopReq, bool) {STOP_FLASH} and','dashboard_display_bell_grey':f'(L:BUS_StopReq, bool) {STOP_FLASH} ! and','display_symbols_disabledbell':'(L:BUS_StopChair, bool)'}
 ZONED={k:v for k,v in FOOT.items() if len(v)>3}
 # Rotary controls: mouse wheel (or drag), stopping at each end. variable, last position, middle click, tooltip
 KNOB={'dashboard_switch_lights':('L:BUS_LightMode',2,'(L:BUS_LightMode, number) 0 > if{ (L:BUS_Fog, bool) ! (>L:BUS_Fog, bool) }','Outside lights: wheel turns, middle click pulls out for rear fog')}
@@ -328,6 +336,7 @@ def parts(model,have):
       if nd.startswith('dashboard_indicator_'): code+=f' (L:BUS_SweepT, number) 0 > {BAT} and or'   # bulb check at switch-on
       b+=tpl('ASOBO_GT_Material_Emissive_Code',EMISSIVE_CODE=code)
     if nd in('ext_lights_brake_115','ext_lights_indicator_left_rear_115','ext_lights_indicator_right_rear_115') or nd.startswith('ext_lights_front_'): b+=tpl('ASOBO_GT_Visibility_Code',VISIBILITY_CODE=LAMP[lamps[nd]['vars'][0]])
+    if nd in BELLSHOW: b+=tpl('ASOBO_GT_Visibility_Code',VISIBILITY_CODE=f'{BELLSHOW[nd]} {BAT} and')
     if model=='int' and nd in CLICK: b+=tpl('ASOBO_GT_Interaction_LeftSingle_Code',NODE_ID=nd,LEFT_SINGLE_CODE=CLICK[nd][0],TOOLTIPID=CLICK[nd][1])
     if nd.startswith('lcd_'): b+=tpl('ASOBO_GT_Visibility_Code',VISIBILITY_CODE=f'(L:BUS_Pick, number) (L:BUS_Destination, number) == {BAT} and' if nd=='lcd_ok' else f'(L:BUS_Pick, number) {int(nd[4:])} == {BAT} and')
     if model=='int' and nd in HOLD: b+=tpl('ASOBO_GT_Interaction_LeftSingle_Leave_Code',NODE_ID=nd,TOOLTIPID=HOLD[nd][1],LEFT_SINGLE_CODE=f'{HOLD[nd][0]} (>L:BUS_KneelBtn, number)',LEFT_LEAVE_CODE='0 (>L:BUS_KneelBtn, number)')
@@ -347,7 +356,7 @@ CONTROLS='''\t\t<Component ID="BUS_Controls">
 					0 (&gt;L:BUS_DoorTarget, bool) 0 (&gt;L:BUS_DoorPos, number) 0 (&gt;L:BUS_Hazard, bool) 0 (&gt;L:BUS_Signal, number) 0 (&gt;L:BUS_Destination, number)
 					(E:SIMULATION TIME, second) (&gt;L:BUS_LastT, number) 0 (&gt;L:BUS_BlinkT, number) 0 (&gt;L:BUS_Blink, bool)
 					@AIRSTART@
-					@RAMP0@
+					@RAMP0@ @BELL0@
 					0 (&gt;L:BUS_Pick, number) 0 (&gt;L:BUS_Key, bool) 0 (&gt;L:BUS_Sent, bool) 0 (&gt;L:BUS_CabDoor, bool) @MOVE0@
 					0 (&gt;L:BUS_LightMode, number) 0 (&gt;L:BUS_LastBeam, bool) 0 (&gt;L:BUS_LastTaxi, bool) 0 (&gt;L:BUS_Fog, bool) -1 (&gt;L:BUS_LastInside1, number) -1 (&gt;L:BUS_LastInside2, number) -1 (&gt;L:BUS_LastInside3, number) 0 (&gt;L:BUS_DoorLightT, number) 0 (&gt;L:BUS_DoorLight, bool) 0 (&gt;L:BUS_LightCab, bool) 0 (&gt;L:BUS_LightLower, bool)
 					0 (&gt;L:BUS_Horn, bool) 0 (&gt;L:BUS_Wash, bool) 0 (&gt;L:BUS_WashT, number) 0 (&gt;L:BUS_WashMore, number) 0 (&gt;L:BUS_WiperMode, number) 0 (&gt;L:BUS_WipeOnce, bool) 0 (&gt;L:BUS_WipeRun, bool) 0 (&gt;L:BUS_WipeR, number) 0 (&gt;L:BUS_WipeL, number) 0 (&gt;L:BUS_WipeN, bool) 0 (&gt;L:BUS_Main, bool) 0 (&gt;L:BUS_Flash, bool) 0 (&gt;L:BUS_FlashT, number) 0 (&gt;L:BUS_FlashHeld, number) 0 (&gt;L:BUS_Beam, bool) 0 (&gt;L:BUS_BeamWas, bool) 1 (&gt;L:BUS_BeamWait, number) 50 (&gt;L:BUS_StalkPos, number) 0 24 (&gt;K:2:LIGHT_POTENTIOMETER_SET) 0 25 (&gt;K:2:LIGHT_POTENTIOMETER_SET) 0 (&gt;L:BUS_TurnWas1, bool) 0 (&gt;L:BUS_TurnWas2, bool) 0 (&gt;L:BUS_SweepT, number) 0 (&gt;L:BUS_Sweep, number) (A:ELECTRICAL MASTER BATTERY:1, bool) (&gt;L:BUS_LastBattery, bool)
@@ -395,6 +404,7 @@ CONTROLS='''\t\t<Component ID="BUS_Controls">
 					}
 					(L:BUS_DoorTarget, bool) ! if{ (L:BUS_DoorPos, number) (L:BUS_cdt, number) 50 * - 0 max (&gt;L:BUS_DoorPos, number) }
 					@RAMP@
+					@BELLS@
 				</UPDATE_CODE>
 			</UseTemplate>
 		</Component>
@@ -468,7 +478,7 @@ AIR='''(L:BUS_Air1, number) 9.5 > (L:BUS_Air2, number) 9.5 > and if{ 0 (>L:BUS_C
 					(L:BUS_Air1, number) (L:BUS_AirUse, number) - (L:BUS_cdt, number) 0.0004 * - 0 max (>L:BUS_Air1, number)
 					(L:BUS_Air2, number) (L:BUS_AirUse, number) - (L:BUS_cdt, number) 0.0006 * - 0 max (>L:BUS_Air2, number)
 '''
-CONTROLS=CONTROLS.replace('@RAMP0@',esc(RAMP0)).replace('@RAMPLOCK@',esc(RAMPLOCK)).replace('@RAMP@',esc(RAMP))
+CONTROLS=CONTROLS.replace('@RAMP0@',esc(RAMP0)).replace('@RAMPLOCK@',esc(RAMPLOCK)).replace('@RAMP@',esc(RAMP)).replace('@BELL0@',esc(BELL0)).replace('@BELLS@',esc(BELLS))
 MOVES={'CabDoor':('(L:BUS_CabDoor, bool) 100 *',85),'Window':('(L:BUS_WindowT, number)',60),'BlindFront':('(L:BUS_BlindFrontT, number)',70),'BlindSide':('(L:BUS_BlindSideT, number)',70)}   # target, % per second
 MOVE0=' '.join(f'0 (>L:BUS_{k}Pos, number)'+('' if k=='CabDoor' else f' 0 (>L:BUS_{k}T, number)') for k in MOVES)
 MOVE='\n\t\t\t\t\t'.join(f'{t} (L:BUS_{k}Pos, number) - (L:BUS_cdt, number) {r_} * min (L:BUS_cdt, number) -{r_} * max (L:BUS_{k}Pos, number) + (>L:BUS_{k}Pos, number)' for k,(t,r_) in MOVES.items())
