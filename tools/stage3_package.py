@@ -500,8 +500,9 @@ first,run=sounds.triggers(f'{BLINK} {BAT} and')
 # same update as the lights and doors, so a sound and what it belongs to always change together
 a_,b_=CONTROLS.split('</UPDATE_CODE>',1);CONTROLS=a_+'\t'+esc(first)+'\n\t\t\t\t</UPDATE_CODE>'+b_
 k_=CONTROLS.rindex('</UPDATE_CODE>');CONTROLS=CONTROLS[:k_].rstrip('\t')+'\t\t\t\t\t'+esc(run)+'\n\t\t\t\t'+CONTROLS[k_:]
+# The platform point sits 5 cm above the solid floor (.43). At 19 and 32 cm the driver ended up on the road (31 Dec); a working add-on uses 6 cm.
 # places for the driver: his feet in the cab, the front platform (facing the doors) and the start point outside the doors (facing the bus)
-MARKERS={'PILOT_0':(.70,.865,4.5),'BUS_Platform':(-.65,.75,4.3,0,.70711,0,.70711),'BUS_Outside':(-2.95,.35,4.1,0,-.70711,0,.70711)}
+MARKERS={'PILOT_0':(.70,.865,4.5),'BUS_Platform':(-.65,.48,4.3,0,.70711,0,.70711),'BUS_Outside':(-2.95,.35,4.1,0,-.70711,0,.70711)}
 # where each sound comes from
 for f in sorted(os.listdir(C+'/model')):
   if f.endswith('.gltf'):
