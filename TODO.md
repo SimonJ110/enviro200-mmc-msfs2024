@@ -7,8 +7,8 @@
 
 ## Waiting for test results
 - [ ] Steering wheel, dials and ride height after the latest fix
-- [ ] Driver's view height
-- [ ] Mirrors (plain white from outside; not yet checked from the driver's seat)
+- [ ] Driver's view height: files are right, check again after restarting MSFS
+- [x] Mirrors: MSFS has no working mirror feature (scrapped by Asobo). Replaced with three rear-facing mirror views; revisit if Asobo brings it back
 - [ ] Handling, gear changes, braking and turning circle
 - [ ] Indicators, headlights and destination buttons
 

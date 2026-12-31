@@ -113,9 +113,23 @@ MOVE={'CoPilot':'-0.95, 0.22, 0.05','FixedOnPlane_Tail':'0, 3.6, -9','FixedOnPla
 for t,xyz in MOVE.items():
   if t!='CoPilot': a_,b_,c_=map(float,xyz.split(','));xyz=f'{a_}, {b_-RISE:.2f}, {c_}'
   i=s.index(f'Title = "{t}"');j=s.index('InitialXyz',i);k=s.index('\n',j);s=s[:j]+f'InitialXyz = {xyz}'+s[k:]
+EYE=(.699-.05,1.90-.22,3.90-.05)          # right, height above road, forward (metres)
+def mirror(old,new,pos,pitch,head):
+  global s
+  i=s.index(f'Title = "{old}"');j=s.index('BoundingBoxRadius',i);b=s[i:j]
+  b=b.replace(f'Title = "{old}"',f'Title = "{new}"',1)
+  xyz=', '.join(f'{a-e:.3f}' for a,e in zip(pos,EYE))
+  for k,v in(('InitialXyz',xyz),('InitialPbh',f'{pitch}, 0, {head}'),('InitialZoom','0.6')):
+    b,n=re.subn(rf'(?m)^{k} = .*$',f'{k} = {v}',b);assert n==1,k
+  s=s[:i]+b+s[j:]
+mirror('PFD','Nearside mirror view',(-1.60,2.24,4.45),-9,-176)
+mirror('MFD','Offside mirror view',(1.62,2.22,4.45),-9,176)
+mirror('Pedestal','Saloon mirror view',(-.25,2.12,4.55),-9,180)
 w(C+'/config/cameras.cfg',s)
 for f in os.listdir(SC+'/flt'): w(f'{C}/flt/{f.lower()}',open(f'{SC}/flt/{f}',encoding='cp1252',newline=None).read())
-w(C+'/panel/panel.cfg','// Mirrors\n'+''.join(f'\n[VCockpit{i:02d}]\nsize_mm=512,512\npixel_size=512,512\ntexture=MIRROR_MAT_{i}\nmirror=MIRROR_{i}_NODE\n' for i in(1,2,3)))
+# MSFS has no working mirrors: Asobo confirmed the documented panel.cfg feature was scrapped (DevSupport thread 18320).
+# The glass is therefore a plain reflective surface, and three instrument views look back from the mirror positions.
+w(C+'/panel/panel.cfg','// No gauges yet\n')
 w(C+'/model/model.cfg','[model.options]\nwithExterior_showInterior=true\nwithExterior_showInterior_hideFirstLod=false\nwithInterior_forceFirstLod=true\nwithInterior_showExterior=true\n\n[models]\nnormal=BUS_E200MMC.xml\ninterior=BUS_E200MMC_INT.xml\n')
 # ------------------------------------------------------------ models and textures
 M=paths.STAGE2+'model/';used=set()
@@ -126,6 +140,8 @@ for f in sorted(os.listdir(M)):
     for i in g['scenes'][g.get('scene',0)]['nodes']:
       assert i not in moving and 'matrix' not in g['nodes'][i],g['nodes'][i]['name']
       t=g['nodes'][i].get('translation',[0,0,0]);g['nodes'][i]['translation']=[t[0],t[1]-RISE,t[2]]
+    for q in g['materials']:
+      if q['name'].startswith('MIRROR_MAT'): q['pbrMetallicRoughness'].update(baseColorFactor=[.75,.78,.8,1],metallicFactor=1,roughnessFactor=.12)
     json.dump(g,open(C+'/model/'+f,'w'),separators=(',',':'))
     used|={os.path.basename(i['uri']) for i in json.load(open(M+f))['images']}
 emis=set(json.load(open(paths.STAGE2+'emissive.json')));os.makedirs(C+'/texture',exist_ok=True)
