@@ -229,12 +229,12 @@ shape('COL_floor',[(-5.1,.43),(2.3,.43),(3.9,.93),(5.6,1.02),(5.6,0),(-5.1,0)],'
 shape('COL_entrance',[(1.2,.43),(2.35,.06),(2.35,-.4),(1.2,-.4)],'y',-4.8,-3.42,SOLID,'ext')
 shape('COL_cab',[(.45,.43),(-.35,.865),(-1.22,.865),(-1.22,.1),(.45,.1)],'y',-4.7,-3.72,SOLID,'ext')
 for n_c,x_,y_ in(('left',(1.22,1.27),(-3.38,6.25)),('right',(-1.27,-1.22),(-5.2,6.25)),('back',(-1.25,1.25),(5.35,6.28)),('front',(-1.25,1.25),(-5.22,-5.0))): box('COL_'+n_c,x_,y_,(.2,2.7),SOLID,'ext')
-# seats and panels. The real aisle is only .45 m between seat edges and the avatar's width is not published, so the clear
-# width shrinks towards the back: how far he can walk shows how wide the avatar is.
+# seats and panels. The real aisle is only .45 m between seat edges, but tests on 31 Dec showed the avatar fits through 1.1 m
+# and not 1.0 m, so the solid part of each seat starts further out. He is held near the middle, so he still looks right.
 WALL=(.3,2.6)
 box('COL_front_left',(.60,1.23),(-3.40,-2.12),WALL,SOLID,'ext');box('COL_front_right',(-1.23,-.50),(-3.40,-2.27),WALL,SOLID,'ext')
 box('COL_flip_left',(1.04,1.23),(-2.13,-.71),WALL,SOLID,'ext');box('COL_flip_right',(-1.23,-1.04),(-2.28,-.87),WALL,SOLID,'ext')
-AISLE=((-.72,.95,.50),(.94,2.35,.45),(2.34,3.85,.40),(3.84,5.36,.35))
+AISLE=((-.72,.95,.60),(.94,2.35,.60),(2.34,3.85,.60),(3.84,5.36,.60))
 for i,(y0,y1,h_) in enumerate(AISLE):
   box(f'COL_seats_left_{i}',(h_,1.23),(y0,y1),WALL,SOLID,'ext');box(f'COL_seats_right_{i}',(-1.23,-h_),(y0-(.16 if i==0 else 0),y1),WALL,SOLID,'ext')
 # cab: dashboard and front panel, back wall, driver's seat
@@ -251,7 +251,7 @@ box('HIT_seat_back',(-.93,-.46),(-3.96,-3.74),(1.45,2.0),TARGET,'ext')
 def on_door(name,h_,grow,mat):
   c0,c1=[mathutils.Vector(dr.bound_box[i]) for i in(0,6)];lo=[h_[0],c0.y-grow,c0.z-grow];hi=[h_[1],c1.y+grow,c1.z+grow]
   box(name,(lo[0],hi[0]),(lo[1],hi[1]),(lo[2],hi[2]),mat,'ext');o=D[name];o.parent=dr.parent;o.matrix_parent_inverse=dr.matrix_parent_inverse.copy();o.matrix_basis=dr.matrix_basis.copy()
-# a solid shape that moves with the door is left out until the crash of 31 Dec 19:10 is explained
+on_door('COL_cab_door',(-.385,1.5),0,SOLID)   # on trial: first suspect if the bus crashes on loading
 on_door('HIT_cab_door',(-.385,.45),.02,TARGET);on_door('HIT_cab_door_top',(.46,1.615),.02,TARGET)
 # ---- suspension: wheels move with the spring compression MSFS reports (0-100% of travel)
 import suspension as SU
