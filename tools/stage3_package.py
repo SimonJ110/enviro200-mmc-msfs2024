@@ -501,7 +501,7 @@ first,run=sounds.triggers(f'{BLINK} {BAT} and')
 a_,b_=CONTROLS.split('</UPDATE_CODE>',1);CONTROLS=a_+'\t'+esc(first)+'\n\t\t\t\t</UPDATE_CODE>'+b_
 k_=CONTROLS.rindex('</UPDATE_CODE>');CONTROLS=CONTROLS[:k_].rstrip('\t')+'\t\t\t\t\t'+esc(run)+'\n\t\t\t\t'+CONTROLS[k_:]
 # places for the driver: his feet in the cab, the front platform (facing the doors) and the start point outside the doors (facing the bus)
-MARKERS={'PILOT_0':(.70,.865,4.5),'BUS_Platform':(-.65,.62,4.3,0,.70711,0,.70711),'BUS_Outside':(-2.95,.35,4.1,0,-.70711,0,.70711)}
+MARKERS={'PILOT_0':(.70,.865,4.5),'BUS_Platform':(-.65,.75,4.3,0,.70711,0,.70711),'BUS_Outside':(-2.95,.35,4.1,0,-.70711,0,.70711)}
 # where each sound comes from
 for f in sorted(os.listdir(C+'/model')):
   if f.endswith('.gltf'):
@@ -536,7 +536,7 @@ SEATNAME='SEAT_BUS_E200MMC_Cab'
 def point(i,name,tag,node,turn,*more): return f'[Node.{i}]\nname = {name}\ntag = {tag}\nmodelNode = {node}\npos = {P3(*MARKERS[node][:3])}\npbh = 0, 0, {turn}\n'+''.join(q+'\n' for q in more)+'\n'
 w(C+'/navigation_graph/navigation_graph_pilot.cfg','[VERSION]\nmajor = 1\nminor = 0\n\n[MainGraph.0]\nnodes = BUS_DRIVER, BUS_START, BUS_STEPOUT\ncoordinate_system = relative\n\n'
   +point(0,'BUS_DRIVER','PILOT_SEAT','PILOT_0',0,'massSection = BUS_DRIVER_WEIGHT','interactiveObject = '+SEATNAME)
-  +point(1,'BUS_START','SPAWN_EXTERIOR','BUS_Outside',90,'projectOnGround = false')+point(2,'BUS_STEPOUT','SPAWN_EXTERIOR_SECOND','BUS_Platform',270,'projectOnGround = false')
+  +point(1,'BUS_START','SPAWN_EXTERIOR','BUS_Outside',90,'projectOnGround = 0')+point(2,'BUS_STEPOUT','SPAWN_EXTERIOR_SECOND','BUS_Platform',270,'projectOnGround = 0')
   # named but left out of the graph's massSections on purpose: listing it would let MSFS reset the passenger weights
   +'[MassSection.0]\nname = BUS_DRIVER_WEIGHT\nstationLoadName = Front\nmaxMass = 200\nfillProportion = 1\n')
 SEATDIR=f'{OUT}/PackageSources/SimObjects/AirplaneParts/{OBJ}_Seat'
