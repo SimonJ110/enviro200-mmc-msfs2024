@@ -40,7 +40,7 @@
 ## Later
 - [ ] More sounds: turbo, brake squeal, stop bell
 - [x] Horn (middle of the steering wheel), wipers and washer (bottom of the windscreen)
-- [ ] Wheelchair ramp: click to fold out and in, on foot only, meets the road at any ride height (built, to confirm in the sim)
+- [x] Wheelchair ramp: click to fold out and in, on foot only, meets the road at any ride height
 - [ ] Rain cleared from the windscreen by the wipers, and visible washer spray
 - [ ] Driver's screen and ticket machine screen
 - [ ] Next-stop bells, reversing camera
