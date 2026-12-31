@@ -209,6 +209,26 @@ fl=[p for p in ec_.data.polygons if (ec_.matrix_world.to_3x3()@p.normal).normali
 P_=plane([(ec_.matrix_world@ec_.data.vertices[ec_.data.loops[l].vertex_index].co,tuple(ec_.data.uv_layers.active.data[l].uv)) for p in fl for l in p.loop_indices])
 for k,u,v in(('x',.758,.677),('y',.861,.677),('i',.861,.364),('f',.758,.206)):
   q=[(u+(a-.5)*.084,v+(b-.5)*.13) for a,b in sq];quad('eric_key_'+k,[P_(*c_) for c_ in q],q,ec_.data.materials[0],.0004)
+# ---- invisible shapes. COL_: solid for the walking avatar, which needs closed shapes, cannot climb steps and manages about
+# 30 degrees. HIT_: bigger targets to click on foot. Here forward is -Y and the entrance side is +X.
+def invisible(name,solid):
+  m=bpy.data.materials.new(name);m.use_nodes=True;used.add(m);setp(m,material_type='msfs_invisible',collision_material=solid);return m
+SOLID,TARGET=invisible('walk_solid',True),invisible('click_target',False)
+def shape(name,profile,axis,a,b,mat,k):   # a closed prism: outline in (sideways or lengthways, height), stretched from a to b
+  n=len(profile);P=lambda u,z,t:(t,u,z) if axis=='x' else (u,t,z);v=[P(u,z,t) for t in(a,b) for u,z in profile]
+  f=[tuple(range(n)),tuple(range(2*n-1,n-1,-1))]+[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)]
+  me=bpy.data.meshes.new(name);me.from_pydata(v,[],f);b_=bmesh.new();b_.from_mesh(me);bmesh.ops.recalc_face_normals(b_,faces=b_.faces);bmesh.ops.triangulate(b_,faces=b_.faces);b_.to_mesh(me);b_.free()
+  me.uv_layers.new(name='UVMap');me.materials.append(mat);o=bpy.data.objects.new(name,me);C['Bus shared'].objects.link(o);kind[name]=k
+def box(name,x,y,z,mat,k): shape(name,[(y[0],z[0]),(y[1],z[0]),(y[1],z[1]),(y[0],z[1])],'x',x[0],x[1],mat,k)
+shape('COL_floor',[(-5.1,.43),(2.3,.43),(3.9,.93),(5.6,1.02),(5.6,0),(-5.1,0)],'x',-1.22,1.22,SOLID,'ext')
+shape('COL_entrance',[(1.2,.43),(2.35,.06),(2.35,-.4),(1.2,-.4)],'y',-4.8,-3.42,SOLID,'ext')
+shape('COL_cab',[(.45,.43),(-.35,.865),(-1.22,.865),(-1.22,.1),(.45,.1)],'y',-4.7,-3.72,SOLID,'ext')
+for n_c,x_,y_ in(('left',(1.22,1.27),(-3.38,6.25)),('right',(-1.27,-1.22),(-5.2,6.25)),('back',(-1.25,1.25),(5.7,6.28)),('front',(-1.25,1.25),(-5.22,-5.0))): box('COL_'+n_c,x_,y_,(.2,2.7),SOLID,'ext')
+box('HIT_door_out',(1.255,1.265),(-3.42,-3.15),(.72,1.09),TARGET,'ext')
+box('HIT_door_in',(.95,1.15),(-3.9,-3.5),(2.39,2.41),TARGET,'int')
+box('HIT_seat_base',(-.91,-.48),(-4.4,-3.96),(1.2,1.42),TARGET,'int')
+box('HIT_seat_back',(-.91,-.48),(-3.95,-3.76),(1.45,1.83),TARGET,'int')
+box('HIT_cab_door',(.05,.06),(-4.3,-3.72),(.75,1.25),TARGET,'int')
 # ---- suspension: wheels move with the spring compression MSFS reports (0-100% of travel)
 import suspension as SU
 for var,an_ in(('Axle_Suspension_0_L','susp_front_left'),('Axle_Suspension_0_R','susp_front_right'),('Axle_Suspension_1_L','susp_rear_left'),('Axle_Suspension_1_R','susp_rear_right')):
@@ -256,7 +276,7 @@ for o in D:
     for t in o.animation_data.nla_tracks: t.mute=False
 sw=D['steering_wheel'].parent
 for t in sw.animation_data.nla_tracks: t.name='steering_wheel'
-KEEP=re.compile('dest_|lcd_|eric_key|panel_ibis|drivers_seat|MIRROR|ticketer|eric|light|lamp|indicator|button|display|needle|mirror|vollmatrix|gear_sel|lever|stalk|switch|handbrake|stopping|badge')
+KEEP=re.compile('COL_|HIT_|dest_|lcd_|eric_key|panel_ibis|drivers_seat|MIRROR|ticketer|eric|light|lamp|indicator|button|display|needle|mirror|vollmatrix|gear_sel|lever|stalk|switch|handbrake|stopping|badge')
 for k in('ext','int'):
   L=[o for o in D if o.type=='MESH' and kind[o.name]==k and not o.parent and 'omsi_click' not in o and not KEEP.search(o.name)]
   bpy.ops.object.select_all(action='DESELECT')
@@ -296,7 +316,7 @@ def anc(o):
 def export(fn,sel,ratio=1,mn=0):
   bpy.ops.object.select_all(action='DESELECT');mods=[];n=0
   for o in sel:
-    if ratio<1 and len(o.data.polygons)<mn and not o.name.startswith('dest_') and not o.name.endswith('_lit'): continue
+    if ratio<1 and len(o.data.polygons)<mn and not o.name.startswith('dest_') and not o.name.endswith('_lit') and not o.name.startswith(('COL_','HIT_')): continue
     o.select_set(True)
     for a in anc(o): a.select_set(True)
     if ratio<1 and len(o.data.polygons)>150: q=o.modifiers.new('lod','DECIMATE');q.ratio=ratio;mods.append((o,q))

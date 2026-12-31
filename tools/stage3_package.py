@@ -215,8 +215,14 @@ SLIDE={'cab_window_int':('L:BUS_WindowT','Cab window'),'drivers_blind':('L:BUS_B
 # clicks that also work on foot. part, model, action, tooltip, how close you must be (feet), preset
 SEAT='(A:CAMERA STATE, enum) 2 == if{ (L:1:EXIT_AIRCRAFT, Bool) ! (>L:1:EXIT_AIRCRAFT, Bool) } els{ (L:1:ENTER_AIRCRAFT, Bool) ! (>L:1:ENTER_AIRCRAFT, Bool) }'
 DOORS='(L:BUS_DoorTarget, bool) ! (>L:BUS_DoorTarget, bool)'
-FOOT={'ext_door_button':('ext',DOORS,'Emergency door button',(-1.25,1.15,3.28),(12,14,12),''),'int_door_button':('int',DOORS,'Emergency door button',(-1.08,2.44,4.0),(10,14,10),'_interior'),
- 'drivers_seat_chapman':('int',SEAT,"Driver's seat: sit down or get up",(.7,1.3,4.08),(10,14,10),'_interior'),'cab_door_handle':('int','(L:BUS_CabDoor, bool) ! (>L:BUS_CabDoor, bool)','Cab door',(.14,1.24,4.12),(10,14,10),'_interior')}
+CABDOOR='(L:BUS_CabDoor, bool) ! (>L:BUS_CabDoor, bool)';INCAB='(A:CAMERA STATE, enum) 2 =='
+STEPOUT=f"(L:BUS_CabDoor, bool) ! if{{ 1 (>L:BUS_CabDoor, bool) }} els{{ {INCAB} if{{ {SEAT} }} els{{ 0 (>L:BUS_CabDoor, bool) }} }}"
+# part: model, action, tooltip, then for clicks switched on by a zone: centre, size, preset. The rest are ordinary clicks.
+FOOT={'ext_door_button':('ext',DOORS,'Emergency door button'),'int_door_button':('int',DOORS,'Emergency door button'),'cab_door_handle':('int',CABDOOR,'Cab door latch'),'cab_door_noas':('int',STEPOUT,'Cab door: open it, then click again to step out'),
+ 'HIT_seat_back':('int',SEAT,'Sit in the cab'),
+ 'HIT_door_out':('ext',DOORS,'Emergency door button',(-1.25,1.0,3.28),(12,14,12),''),'HIT_door_in':('int',DOORS,'Emergency door button',(-1.0,2.0,3.7),(10,14,10),'_interior'),
+ 'HIT_seat_base':('int',SEAT,'Sit in the cab',(.7,1.3,4.08),(10,14,10),'_interior'),'HIT_cab_door':('int',CABDOOR,'Cab door',(-.05,1.0,4.0),(10,14,10),'_interior')}
+ZONED={k:v for k,v in FOOT.items() if len(v)>3}
 # Rotary controls: mouse wheel (or drag), stopping at each end. variable, last position, middle click, tooltip
 KNOB={'dashboard_switch_lights':('L:BUS_LightMode',2,'(L:BUS_LightMode, number) 0 > if{ (L:BUS_Fog, bool) ! (>L:BUS_Fog, bool) }','Outside lights: wheel turns, middle click pulls out for rear fog')}
 def comp(node,body): return f'\t\t<Component ID="{node}" Node="{node}">\n{body}\t\t</Component>\n'
@@ -251,7 +257,7 @@ def parts(model,have):
     if model=='int' and nd in SLIDE: b+=slide(nd,*SLIDE[nd])
     if model=='int' and nd in KNOB: b+=knob(nd,*KNOB[nd])
     if b: o+=comp(nd,b)
-  foot=''.join(comp(nd,tpl('ASOBO_GT_Interaction_LeftSingle_Code',NODE_ID=nd,LEFT_SINGLE_CODE=v[1],TOOLTIPID=v[2])).replace(f'ID="{nd}"',f'ID="BUS_{nd.upper()}"') for nd,v in FOOT.items() if v[0]==model)
+  foot=''.join(comp(nd,tpl('ASOBO_GT_Interaction_LeftSingle_Code',NODE_ID=nd,LEFT_SINGLE_CODE=v[1],TOOLTIPID=v[2])+(tpl('ASOBO_GT_Visibility_Code',VISIBILITY_CODE=INCAB+' !') if nd.startswith('HIT_') and model=='int' else '')).replace(f'ID="{nd}"',f'ID="BUS_{nd.upper()}"') for nd,v in FOOT.items() if v[0]==model)
   return o+f'\t\t<Component ID="INTERACTIONS">\n{foot}\t\t</Component>\n'
 CONTROLS='''\t\t<Component ID="BUS_Controls">
 			<UseTemplate Name="ASOBO_GT_Update">
@@ -371,8 +377,8 @@ def model(guid,lods,body): return f'''<?xml version="1.0" encoding="utf-8"?>
 '''
 # walking around: MSFS only lets a click through while the avatar is inside that click's zone. right, up, forward in feet
 w(C+'/navigation_graph/navigation_graph_cargo.cfg',NAV_GRAPH)
-nd_=['[VERSION]\nmajor = 1\nminor = 0\n','[MainGraph.0]\nnodes = '+', '.join('BUS_'+k.upper() for k in FOOT)+'\ncoordinate_system = relative\n']
-for i,(k,(_,_,_,(x,y,z),vol,kind_)) in enumerate(FOOT.items()):
+nd_=['[VERSION]\nmajor = 1\nminor = 0\n','[MainGraph.0]\nnodes = '+', '.join('BUS_'+k.upper() for k in ZONED)+'\ncoordinate_system = relative\n']
+for i,(k,(_,_,_,(x,y,z),vol,kind_)) in enumerate(ZONED.items()):
   nd_.append(f'[Node.{i}]\nname = BUS_{k.upper()}\ncoordinate_system = relative\npos = {x*FT:.3f}, {(y-RISE)*FT:.3f}, {z*FT:.3f}\npbh = 0, 0, 0\ntag = NONE\ninteractiveVolume = {vol[0]}, {vol[1]}, {vol[2]}\ninteractiveVolumeOffset = 0, 0, 0\nmouserectLinked = INTERACTIONS:BUS_{k.upper()}\ninteractionFile.0 = InteractionsPreset\\Asobo\\Preflight\\Simple_preflight_interaction{kind_}\n')
 w(C+'/navigation_graph/navigation_graph_preflight.cfg','\n'.join(nd_))
 s_=open(C+'/config/aircraft.cfg',encoding='utf-8',newline=None).read()
