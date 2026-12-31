@@ -255,6 +255,10 @@ on_door('COL_cab_door',(-.385,1.5),0,SOLID)   # on trial: first suspect if the b
 on_door('HIT_cab_door',(-.385,.45),.02,TARGET);on_door('HIT_cab_door_top',(.46,1.615),.02,TARGET)
 hx=ha.copy();hx.data=ha.data.copy();hx.name='cab_door_handle_out';kind[hx.name]='ext'   # a visible latch in the outside model, for clicks on foot
 for c_ in ha.users_collection: c_.objects.link(hx)
+# how hard the lamp glass glows, as Simon knows them from the real bus: the rear fog light is the one nobody can miss
+for m in list(used):
+  k={'lights_lights_nebelschluss':14,'lights_lights_blinker_l':4,'lights_lights_blinker_r':4,'lights_lights_brems':3,'lights_lights_rueckfahr':3}.get(m.name)
+  if k: setp(m,emissive_scale=k);stat['lamp glass brightness']+=1
 # ---- suspension: wheels move with the spring compression MSFS reports (0-100% of travel)
 import suspension as SU
 for var,an_ in(('Axle_Suspension_0_L','susp_front_left'),('Axle_Suspension_0_R','susp_front_right'),('Axle_Suspension_1_L','susp_rear_left'),('Axle_Suspension_1_R','susp_rear_right')):

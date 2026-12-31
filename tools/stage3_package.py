@@ -149,10 +149,11 @@ def light_fx(cd,reach,rgb=(255,244,229),spot=None,flare=0):
     +f'\n[ParticleAttributes.0]\nBlend Mode=2\nBounce=0.0\nColor Start={c}, 1\nColor End={c}, 1\nJitter Distance=0.0\nJitter Time=0.0\nuv1=0.0, 0.0\nuv2=1.0, 1.0\n'
     +f'\n[LightAttributes.0]\nType={"spot" if spot else "omni"}\nSize=0.1\nRange={reach}\nIntensity={cd}\nSoftness=1.0\n'+(f'SpotInner={spot[0]}\nSpotOuter={spot[1]}\n' if spot else '')+f'Volumetric=0\nChannelInterior=1\nChannelExterior=1\nForceFlare={flare}\n')
 AMBER=(255,120,10)
-w(f'{C}/effects/BUS_light_turn.fx',light_fx(1500,20,AMBER,(70,150),1));w(f'{C}/effects/BUS_light_turn_rear.fx',light_fx(600,14,AMBER,(70,150),1));   # the front ones sit beside the dipped beam's glare
+w(f'{C}/effects/BUS_light_turn.fx',light_fx(1500,20,AMBER,(70,150),1));w(f'{C}/effects/BUS_light_turn_rear.fx',light_fx(150,8,AMBER,(70,150)));   # the front ones sit beside the dipped beam's glare
+# strengths follow the real bus: side repeaters strong, rear lamps mostly just seen, reversing light modest, fog light very visible
 RED=(255,18,6)
-for n,a in(('tail',(80,6,RED,(80,160))),('brake',(350,12,RED,(80,160),1)),('reverse',(900,18,(240,244,255),(70,150),1)),('fog',(300,12,RED,(80,160),1))): w(f'{C}/effects/BUS_light_{n}.fx',light_fx(*a))
-w(f'{C}/effects/BUS_light_turn_side.fx',light_fx(60,6,AMBER))
+for n,a in(('tail',(25,4,RED,(80,160))),('brake',(150,8,RED,(80,160))),('reverse',(400,12,(240,244,255),(70,150))),('fog',(900,20,RED,(80,160),1))): w(f'{C}/effects/BUS_light_{n}.fx',light_fx(*a))
+w(f'{C}/effects/BUS_light_turn_side.fx',light_fx(200,10,AMBER))
 for _,_,fx,cd,reach in GROUPS.values(): w(f'{C}/effects/{fx}.fx',light_fx(cd,reach))
 # cameras: driver's eye from the OMSI bus; outside views moved clear of the body
 s=rd('cameras');s=edit(s,{},[('VIEWS',['external_camera_distance = 55 ; feet'])]);s=edit(s,{'eyepoint':f'{(3.90-.05)*FT:.2f}, {(.699-.05)*FT:.2f}, {(1.90-.22-RISE)*FT:.2f}'})
