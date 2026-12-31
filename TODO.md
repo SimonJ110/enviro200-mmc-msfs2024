@@ -5,6 +5,7 @@
 - [ ] **Emergency door buttons:** make them work in avatar (walk-around) mode, so the doors can be opened from inside and outside on foot.
 - [ ] **Driver's seat:** click the seat to enter or leave the cab, moving between driving and walking around on board.
 - [ ] **Parking brake lever:** it shows released when the parking brake is on. The lever has a click action but no animation yet, so link its position to the brake.
+- [ ] **Front indicators:** all the other indicators work, but the front ones don't. They sit inside the headlight units, in the lights that are on when the engine is running.
 
 ## Waiting for test results
 - [x] Steering wheel and dials
@@ -14,7 +15,8 @@
 - [x] Driver's view height (ChasePlane was overriding it)
 - [x] Mirrors: MSFS has no working mirror feature (scrapped by Asobo). Replaced with three rear-facing mirror views; revisit if Asobo brings it back
 - [ ] Handling, gear changes, braking and turning circle
-- [ ] Indicators, headlights and destination buttons
+- [x] Side and rear indicators
+- [ ] Headlights and destination buttons
 
 ## Later
 - [ ] Engine and door sounds
