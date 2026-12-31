@@ -57,12 +57,6 @@ w(f'{OUT}/PackageDefinitions/{PKG}.xml',f'''<?xml version="1.0" encoding="utf-8"
 			<AssetDir>PackageSources\\SimObjects\\Airplanes\\{OBJ}\\</AssetDir>
 			<OutputDir>SimObjects\\Airplanes\\{OBJ}\\</OutputDir>
 		</AssetGroup>
-		<AssetGroup Name="{OBJ}_Seat">
-			<Type>SimObject</Type>
-			<Flags><FSXCompatibility>false</FSXCompatibility></Flags>
-			<AssetDir>PackageSources\\SimObjects\\Misc\\{OBJ}_Seat\\</AssetDir>
-			<OutputDir>SimObjects\\Misc\\{OBJ}_Seat\\</OutputDir>
-		</AssetGroup>
 	</AssetGroups>
 </AssetPackage>
 ''')
@@ -223,8 +217,8 @@ SEAT='(A:CAMERA STATE, enum) 2 == if{ (L:1:EXIT_AIRCRAFT, Bool) ! (>L:1:EXIT_AIR
 DOORS='(L:BUS_DoorTarget, bool) ! (>L:BUS_DoorTarget, bool)'
 CABDOOR='(L:BUS_CabDoor, bool) ! (>L:BUS_CabDoor, bool)';INCAB='(A:CAMERA STATE, enum) 2 =='
 GETIN='(L:1:ENTER_AIRCRAFT, Bool) ! (>L:1:ENTER_AIRCRAFT, Bool)'
-# stepping out through the cab door lands on the front platform; MSFS's own Shift+C still puts you outside the bus
-STEPOUT='(L:BUS_CabDoor, bool) ! if{ 1 (>L:BUS_CabDoor, bool) } els{ (L:1:EXIT_AIRCRAFT_SECOND, Bool) ! (>L:1:EXIT_AIRCRAFT_SECOND, Bool) }'
+# stepping out through the cab door uses MSFS's own exit point outside the bus for now
+STEPOUT='(L:BUS_CabDoor, bool) ! if{ 1 (>L:BUS_CabDoor, bool) } els{ (L:1:EXIT_AIRCRAFT, Bool) ! (>L:1:EXIT_AIRCRAFT, Bool) }'
 # part: model, action, tooltip, then for clicks switched on by a zone: centre, size, preset. The rest are ordinary clicks.
 FOOT={'int_door_button':('int',DOORS,'Emergency door button'),'cab_door_handle':('int',CABDOOR,'Cab door latch'),'cab_door_noas':('int',STEPOUT,'Cab door: open it, then click again to step out'),
  'ext_door_button':('ext',DOORS,'Emergency door button'),'HIT_door_in2':('ext',DOORS,'Emergency door button'),'HIT_seat_back':('ext',GETIN,'Sit in the cab'),'HIT_cab_door_top':('ext',CABDOOR,'Cab door'),
@@ -274,7 +268,7 @@ CONTROLS='''\t\t<Component ID="BUS_Controls">
 					0 (&gt;L:BUS_DoorTarget, bool) 0 (&gt;L:BUS_DoorPos, number) 0 (&gt;L:BUS_Hazard, bool) 0 (&gt;L:BUS_Signal, number) 0 (&gt;L:BUS_Destination, number)
 					(E:SIMULATION TIME, second) (&gt;L:BUS_LastT, number) 0 (&gt;L:BUS_BlinkT, number) 0 (&gt;L:BUS_Blink, bool)
 					@AIRSTART@
-					0 (&gt;L:BUS_Pick, number) 0 (&gt;L:BUS_Key, bool) 0 (&gt;L:BUS_Sent, bool) 0 (&gt;L:BUS_CabDoor, bool) 0 (&gt;L:1:EXIT_AIRCRAFT_SECOND, Bool) @MOVE0@
+					0 (&gt;L:BUS_Pick, number) 0 (&gt;L:BUS_Key, bool) 0 (&gt;L:BUS_Sent, bool) 0 (&gt;L:BUS_CabDoor, bool) @MOVE0@
 					0 (&gt;L:BUS_LightMode, number) 0 (&gt;L:BUS_LastBeam, bool) 0 (&gt;L:BUS_LastTaxi, bool) 0 (&gt;L:BUS_Fog, bool) -1 (&gt;L:BUS_LastInside1, number) -1 (&gt;L:BUS_LastInside2, number) -1 (&gt;L:BUS_LastInside3, number) 0 (&gt;L:BUS_DoorLightT, number) 0 (&gt;L:BUS_DoorLight, bool) 0 (&gt;L:BUS_LightCab, bool) 0 (&gt;L:BUS_LightLower, bool)
 					0 (&gt;L:BUS_SweepT, number) 0 (&gt;L:BUS_Sweep, number) (A:ELECTRICAL MASTER BATTERY, bool) (&gt;L:BUS_LastBattery, bool)
 					(A:FLAPS HANDLE INDEX, number) (&gt;L:BUS_LastFlaps, number)
@@ -389,35 +383,10 @@ nd_=['[VERSION]\nmajor = 1\nminor = 0\n','[MainGraph.0]\nnodes = '+', '.join('BU
 for i,(k,(_,_,_,(x,y,z),vol,kind_)) in enumerate(ZONED.items()):
   nd_.append(f'[Node.{i}]\nname = BUS_{k.upper()}\ncoordinate_system = relative\npos = {x*FT:.3f}, {(y-RISE)*FT:.3f}, {z*FT:.3f}\npbh = 0, 0, 0\ntag = NONE\ninteractiveVolume = {vol[0]}, {vol[1]}, {vol[2]}\ninteractiveVolumeOffset = 0, 0, 0\nmouserectLinked = INTERACTIONS:BUS_{k.upper()}\ninteractionFile.0 = InteractionsPreset\\Asobo\\Preflight\\Simple_preflight_interaction{kind_}\n')
 w(C+'/navigation_graph/navigation_graph_preflight.cfg','\n'.join(nd_))
-# the driver's seat: a helper object that seats the avatar and offers two ways out. The start point is left as MSFS sets it
+# A seat helper of our own (for a second way out, onto the platform) crashed the sim as the bus loaded, 31 Dec 19:10. MSFS's
+# own seat is used instead. This spawn point on the platform is only a marker until something sends the avatar there.
 P3=lambda x,y,z:f'{x*FT:.3f}, {(y-RISE)*FT:.3f}, {z*FT:.3f}'
-w(C+'/navigation_graph/navigation_graph_pilot.cfg',f'''[VERSION]
-major = 1
-minor = 0
-
-[MainGraph.0]
-nodes = BUS_DRIVER, BUS_PLATFORM
-coordinate_system = relative
-
-[Node.0]
-name = BUS_DRIVER
-tag = PILOT_SEAT
-pos = {P3(.70,.865,4.5)}
-pbh = 0, 0, 0
-interactiveObject = SEAT_BUS_E200MMC_Driver
-
-[Node.1]
-name = BUS_PLATFORM
-tag = SPAWN_EXTERIOR_SECOND
-pos = {P3(-.58,.48,4.25)}
-pbh = 0, 0, 180
-projectOnGround = false
-''')
-SEATDIR=f'{OUT}/PackageSources/SimObjects/Misc/{OBJ}_Seat'
-w(SEATDIR+'/sim.cfg','[VERSION]\nmajor = 1\nminor = 0\n\n[fltsim.0]\ntitle = SEAT_BUS_E200MMC_Driver\nmodel =\ntexture =\n\n[INTERACTIONMGR.0]\ngraph = navigation_graph_seat_bus.cfg\n\n[General]\ncategory = SimpleObjectSim\n')
-w(SEATDIR+'/model/model.cfg','[models]\nnormal=\n')
-exit_=lambda i,x:f'interactionFile.{i} = FilePath: InteractionsPreset\\Asobo\\Seat\\Seat_pilot_exit #Param: INTERACTION_NAME:EXIT_REMOTELY{x}, VARIABLE_TRIGGER:EXIT_AIRCRAFT{x}, TAG_TELEPORT:SPAWN_EXTERIOR{x}\n'
-w(SEATDIR+'/navigation_graph/navigation_graph_seat_bus.cfg','[VERSION]\nmajor = 1\nminor = 0\n\n[MainGraph.0]\nnodes = PILOT\n\n[Node.0]\nname = PILOT\npos = 0, 0, 0\ntag = PILOT\ninteractionFile.0 = FilePath: InteractionsPreset\\Asobo\\Seat\\Seat_pilot_enter #Param: INTERACTION_NAME:SIT_REMOTELY, VARIABLE_TRIGGER:ENTER_AIRCRAFT, ANIMATION_SIT:IDLES_Leaned\n'+exit_(1,'')+exit_(2,'_SECOND'))
+w('work/platform_spawn.cfg',f'[Node.0]\nname = BUS_PLATFORM\ntag = SPAWN_EXTERIOR_SECOND\npos = {P3(-.58,.48,4.25)}\npbh = 0, 0, 180\n')
 s_=open(C+'/config/aircraft.cfg',encoding='utf-8',newline=None).read()
 w(C+'/config/aircraft.cfg',s_.rstrip()+'\n\n[INTERACTIONMGR.0]\ngraph = navigation_graph_preflight.cfg\n')
 G=lambda n_:str(uuid.uuid5(uuid.NAMESPACE_URL,'enviro200mmc-'+n_))
