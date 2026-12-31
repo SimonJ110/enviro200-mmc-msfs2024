@@ -215,7 +215,8 @@ SLIDE={'cab_window_int':('L:BUS_WindowT','Cab window'),'drivers_blind':('L:BUS_B
 # clicks that also work on foot. part, model, action, tooltip, how close you must be (feet), preset
 SEAT='(A:CAMERA STATE, enum) 2 == if{ (L:1:EXIT_AIRCRAFT, Bool) ! (>L:1:EXIT_AIRCRAFT, Bool) } els{ (L:1:ENTER_AIRCRAFT, Bool) ! (>L:1:ENTER_AIRCRAFT, Bool) }'
 DOORS='(L:BUS_DoorTarget, bool) ! (>L:BUS_DoorTarget, bool)'
-CABDOOR='(L:BUS_CabDoor, bool) ! (>L:BUS_CabDoor, bool)';CABTIP='Cab door: click opens and closes, middle click steps out of the cab';INCAB='(A:CAMERA STATE, enum) 2 =='
+CABDOOR='(L:BUS_CabDoor, bool) ! (>L:BUS_CabDoor, bool)';CABTIP='Cab door: click opens and closes, middle click steps out of the cab';INCAB='(E:IS AVATAR, Bool) !'   # not CAMERA STATE: that still says cockpit while walking
+
 GETIN='(L:1:ENTER_AIRCRAFT, Bool) ! (>L:1:ENTER_AIRCRAFT, Bool)'
 # in the cab, middle click on the door or its latch steps out (MSFS's own exit point, outside the bus for now)
 STEPOUT=f'{INCAB} if{{ (L:1:EXIT_AIRCRAFT, Bool) ! (>L:1:EXIT_AIRCRAFT, Bool) }}'
