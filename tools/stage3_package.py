@@ -215,15 +215,16 @@ SLIDE={'cab_window_int':('L:BUS_WindowT','Cab window'),'drivers_blind':('L:BUS_B
 # clicks that also work on foot. part, model, action, tooltip, how close you must be (feet), preset
 SEAT='(A:CAMERA STATE, enum) 2 == if{ (L:1:EXIT_AIRCRAFT, Bool) ! (>L:1:EXIT_AIRCRAFT, Bool) } els{ (L:1:ENTER_AIRCRAFT, Bool) ! (>L:1:ENTER_AIRCRAFT, Bool) }'
 DOORS='(L:BUS_DoorTarget, bool) ! (>L:BUS_DoorTarget, bool)'
-CABDOOR='(L:BUS_CabDoor, bool) ! (>L:BUS_CabDoor, bool)';INCAB='(A:CAMERA STATE, enum) 2 =='
+CABDOOR='(L:BUS_CabDoor, bool) ! (>L:BUS_CabDoor, bool)';CABTIP='Cab door: click opens and closes, middle click steps out of the cab';INCAB='(A:CAMERA STATE, enum) 2 =='
 GETIN='(L:1:ENTER_AIRCRAFT, Bool) ! (>L:1:ENTER_AIRCRAFT, Bool)'
-# stepping out through the cab door uses MSFS's own exit point outside the bus for now
-STEPOUT='(L:BUS_CabDoor, bool) ! if{ 1 (>L:BUS_CabDoor, bool) } els{ (L:1:EXIT_AIRCRAFT, Bool) ! (>L:1:EXIT_AIRCRAFT, Bool) }'
+# in the cab, middle click on the door or its latch steps out (MSFS's own exit point, outside the bus for now)
+STEPOUT=f'{INCAB} if{{ (L:1:EXIT_AIRCRAFT, Bool) ! (>L:1:EXIT_AIRCRAFT, Bool) }}'
+MIDDLE={k:STEPOUT for k in('cab_door_handle','cab_door_noas','cab_door_handle_out','HIT_cab_door','HIT_cab_door_top')}
 # part: model, action, tooltip, then for clicks switched on by a zone: centre, size, preset. The rest are ordinary clicks.
-FOOT={'int_door_button':('int',DOORS,'Emergency door button'),'cab_door_handle':('int',CABDOOR,'Cab door latch'),'cab_door_noas':('int',STEPOUT,'Cab door: open it, then click again to step out'),
- 'ext_door_button':('ext',DOORS,'Emergency door button'),'HIT_door_in2':('ext',DOORS,'Emergency door button'),'HIT_seat_back':('ext',GETIN,'Sit in the cab'),'HIT_cab_door_top':('ext',CABDOOR,'Cab door'),
+FOOT={'int_door_button':('int',DOORS,'Emergency door button'),'cab_door_handle':('int',CABDOOR,CABTIP),'cab_door_noas':('int',CABDOOR,CABTIP),'cab_door_handle_out':('ext',CABDOOR,CABTIP),
+ 'ext_door_button':('ext',DOORS,'Emergency door button'),'HIT_door_in2':('ext',DOORS,'Emergency door button'),'HIT_seat_back':('ext',f'{INCAB} ! if{{ {GETIN} }}','Sit in the cab'),'HIT_cab_door_top':('ext',CABDOOR,CABTIP),
  'HIT_door_out':('ext',DOORS,'Emergency door button',(-1.25,1.0,3.28),(12,14,12),''),'HIT_door_in':('ext',DOORS,'Emergency door button',(-1.0,2.0,3.7),(10,14,10),''),
- 'HIT_seat_base':('ext',GETIN,'Sit in the cab',(.7,1.3,4.08),(12,14,12),''),'HIT_cab_door':('ext',CABDOOR,'Cab door',(-.05,1.0,4.0),(12,14,12),'')}
+ 'HIT_seat_base':('ext',GETIN,'Sit in the cab',(.7,1.3,4.08),(12,14,12),''),'HIT_cab_door':('ext',CABDOOR,CABTIP,(-.05,1.0,4.0),(12,14,12),'')}
 ZONED={k:v for k,v in FOOT.items() if len(v)>3}
 # Rotary controls: mouse wheel (or drag), stopping at each end. variable, last position, middle click, tooltip
 KNOB={'dashboard_switch_lights':('L:BUS_LightMode',2,'(L:BUS_LightMode, number) 0 > if{ (L:BUS_Fog, bool) ! (>L:BUS_Fog, bool) }','Outside lights: wheel turns, middle click pulls out for rear fog')}
@@ -240,6 +241,15 @@ def slide(nd,v,tip):
   ev=lambda e,c:f"(M:Event) '{e}' scmi 0 == if{{ {c} }}"
   c=' '.join((ev('WheelUp',f'({v}, number) 10 - 0 max (>{v}, number)'),ev('WheelDown',f'({v}, number) 10 + 100 min (>{v}, number)'),ev('LeftSingle',f'({v}, number) 50 < 100 * (>{v}, number)')))
   return tpl('ASOBO_GT_MouseRect',NODE_ID=nd,CURSOR='Hand',TOOLTIPID=tip,DISABLE_INTERACTION_LOCK='True',MOUSEFLAGS='LeftSingle+WheelUp+WheelDown',CALLBACKCODE=c)
+def foot_click(nd,code,tip):
+  # IGNORE_ZTEST: without it MSFS drops the click when it thinks something visible is in front, as with invisible targets on a door
+  ev=lambda e,c:f"(M:Event) '{e}' scmi 0 == if{{ {c} }}"
+  c=ev('LeftSingle',code)+(' '+ev('MiddleSingle',MIDDLE[nd]) if nd in MIDDLE else '');fl='LeftSingle'+('+MiddleSingle' if nd in MIDDLE else '')
+  # in MSFS's other mouse mode a left click arrives as 'Lock', as in Asobo's own left-click template
+  dc,df=(f"(M:Event) 'MiddleSingle' scmi 0 == if{{ {MIDDLE[nd]} }} els{{ {code} }}",'Lock+MiddleSingle') if nd in MIDDLE else (code,'Lock')
+  o=tpl('ASOBO_GT_MouseRect',NODE_ID=nd,CURSOR='Hand',TOOLTIPID=tip,DISABLE_INTERACTION_LOCK='True',MOUSERECT_IGNORE_ZTEST='True' if nd.startswith('HIT_') else 'False',MOUSEFLAGS_DEFAULT_IM=fl,MOUSEFLAGS_DRAG_IM=df,CALLBACKCODE_DEFAULT_IM=c,CALLBACKCODE_DRAG_IM=dc)
+  # the seat cushion would cover the whole cab from the driver's own eyes, so it is hidden there. Nothing else is
+  return o+(tpl('ASOBO_GT_Visibility_Code',VISIBILITY_CODE=INCAB+' !') if nd=='HIT_seat_base' else '')
 def anim(name,code,wrap=False): return f'\t\t<Component ID="ANIM_{name}">\n'+tpl('ASOBO_GT_Anim_Code',ANIM_NAME=name,ANIM_CODE=code,**({'ANIM_WRAP':'TRUE'} if wrap else {}))+'\t\t</Component>\n'
 lamps=json.load(open(paths.STAGE2+'lamps.json'))
 def nodes(f): return {q.get('name') for q in json.load(open(M+f))['nodes'] if 'mesh' in q}
@@ -259,7 +269,7 @@ def parts(model,have):
     if model=='int' and nd in SLIDE: b+=slide(nd,*SLIDE[nd])
     if model=='int' and nd in KNOB: b+=knob(nd,*KNOB[nd])
     if b: o+=comp(nd,b)
-  foot=''.join(comp(nd,tpl('ASOBO_GT_Interaction_LeftSingle_Code',NODE_ID=nd,LEFT_SINGLE_CODE=v[1],TOOLTIPID=v[2])+(tpl('ASOBO_GT_Visibility_Code',VISIBILITY_CODE=INCAB+' !') if nd.startswith('HIT_') else '')).replace(f'ID="{nd}"',f'ID="BUS_{nd.upper()}"') for nd,v in FOOT.items() if v[0]==model)
+  foot=''.join(comp(nd,foot_click(nd,v[1],v[2])).replace(f'ID="{nd}"',f'ID="BUS_{nd.upper()}"') for nd,v in FOOT.items() if v[0]==model)
   return o+f'\t\t<Component ID="INTERACTIONS">\n{foot}\t\t</Component>\n'
 CONTROLS='''\t\t<Component ID="BUS_Controls">
 			<UseTemplate Name="ASOBO_GT_Update">

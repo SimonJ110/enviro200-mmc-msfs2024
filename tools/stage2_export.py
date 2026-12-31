@@ -246,13 +246,15 @@ box('HIT_door_out',(1.255,1.265),(-3.42,-3.15),(.72,1.09),TARGET,'ext')
 box('HIT_door_in',(.95,1.15),(-3.9,-3.5),(2.36,2.41),TARGET,'ext')
 box('HIT_door_in2',(.60,.94),(-3.9,-3.5),(2.36,2.41),TARGET,'ext')
 box('HIT_seat_base',(-.93,-.46),(-4.42,-3.96),(1.1,1.44),TARGET,'ext')
-box('HIT_seat_back',(-.93,-.46),(-3.96,-3.74),(1.45,2.0),TARGET,'ext')
+box('HIT_seat_back',(-.95,-.44),(-3.95,-3.70),(1.3,2.05),TARGET,'ext')
 # these three swing with the cab door. Its own axes: height, along the door, thickness
 def on_door(name,h_,grow,mat):
   c0,c1=[mathutils.Vector(dr.bound_box[i]) for i in(0,6)];lo=[h_[0],c0.y-grow,c0.z-grow];hi=[h_[1],c1.y+grow,c1.z+grow]
   box(name,(lo[0],hi[0]),(lo[1],hi[1]),(lo[2],hi[2]),mat,'ext');o=D[name];o.parent=dr.parent;o.matrix_parent_inverse=dr.matrix_parent_inverse.copy();o.matrix_basis=dr.matrix_basis.copy()
 on_door('COL_cab_door',(-.385,1.5),0,SOLID)   # on trial: first suspect if the bus crashes on loading
 on_door('HIT_cab_door',(-.385,.45),.02,TARGET);on_door('HIT_cab_door_top',(.46,1.615),.02,TARGET)
+hx=ha.copy();hx.data=ha.data.copy();hx.name='cab_door_handle_out';kind[hx.name]='ext'   # a visible latch in the outside model, for clicks on foot
+for c_ in ha.users_collection: c_.objects.link(hx)
 # ---- suspension: wheels move with the spring compression MSFS reports (0-100% of travel)
 import suspension as SU
 for var,an_ in(('Axle_Suspension_0_L','susp_front_left'),('Axle_Suspension_0_R','susp_front_right'),('Axle_Suspension_1_L','susp_rear_left'),('Axle_Suspension_1_R','susp_rear_right')):
