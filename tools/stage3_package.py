@@ -332,7 +332,7 @@ k_=CONTROLS.rindex('</UPDATE_CODE>');CONTROLS=CONTROLS[:k_].rstrip('\t')+'\t\t\t
 for f in sorted(os.listdir(C+'/model')):
   if f.endswith('.gltf'):
     g=json.load(open(C+'/model/'+f))
-    for n_,(x,y,z) in sounds.PLACES.items(): g['scenes'][g.get('scene',0)]['nodes'].append(len(g['nodes']));g['nodes'].append({'name':n_,'translation':[x,y-RISE,-z]})
+    for n_,(x,y,z) in sounds.PLACES.items(): g['scenes'][g.get('scene',0)]['nodes'].append(len(g['nodes']));g['nodes'].append({'name':n_,'translation':[x,y-RISE,-z],'extensions':{'ASOBO_unique_id':{'id':n_}}})
     json.dump(g,open(C+'/model/'+f,'w'),separators=(',',':'))
 STEER='(A:RUDDER POSITION, position) 50 * 50 +';DOOR='(L:BUS_DoorPos, number)'
 drv=open(paths.DRIVETRAIN,encoding='utf-8').read()

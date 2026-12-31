@@ -131,6 +131,12 @@ for x in('BUS_E200MMC','BUS_E200MMC_INT'):
     if re.fullmatch(x+r'_LOD\d\.gltf',f):
       g=json.load(open(C+'/model/'+f))
       bad+=[('whole part would glow',f,q['name']) for q in g['nodes'] if 'mesh' in q and q['name'] in lit and any('emissiveTexture' not in g['materials'][p['material']] for p in g['meshes'][q['mesh']]['primitives'])]
+# ---- MSFS refuses a model if any node lacks a unique ID
+for f in sorted(os.listdir(C+'/model')):
+  if f.endswith('.gltf'):
+    ids=[(n_.get('extensions',{}).get('ASOBO_unique_id') or {}).get('id') for n_ in json.load(open(C+'/model/'+f))['nodes']]
+    if None in ids: bad.append(('node without ID',f,ids.count(None)))
+    if len(ids)!=len(set(ids)): bad.append(('ID used twice',f))
 # ---- sounds: files present in the right format, each slot used once, each trigger set by the bus
 import wave
 q=ET.parse(C+'/sound/sound.xml').getroot();slots=[e.get('WwiseEvent') for e in q.iter('Sound')];code=open(C+'/model/BUS_E200MMC.xml').read()
