@@ -277,10 +277,10 @@ def horn(nd):
   return tpl('ASOBO_GT_MouseRect',NODE_ID=nd,CURSOR='Hand',TOOLTIPID='Horn',MOUSEFLAGS_DEFAULT_IM='LeftSingle+LeftRelease',MOUSEFLAGS_DRAG_IM='LeftSingle+LeftRelease+Lock+Unlock',CALLBACKCODE_DEFAULT_IM=ev('LeftSingle',on)+' '+ev('LeftRelease',off),
     CALLBACKCODE_DRAG_IM=' '.join((ev('LeftSingle',on),ev('Lock',on),ev('LeftRelease',off),ev('Unlock',off))))
 def wipers(nd):
-  ev=lambda e,c:f"(M:Event) '{e}' scmi 0 == if{{ {c} }}";up='(L:BUS_Wiper, number) 1 + 3 min (>L:BUS_Wiper, number)';dn='(L:BUS_Wiper, number) 1 - 0 max (>L:BUS_Wiper, number)';one='1 (>L:BUS_WipeOnce, bool)'
-  wheel=' '.join((ev('WheelUp',up),ev('WheelDown',dn),ev('RightSingle','1 (>L:BUS_Wash, bool) 0.6 (>L:BUS_WashT, number)'),ev('RightRelease','0 (>L:BUS_Wash, bool)')))
-  return tpl('ASOBO_GT_MouseRect',NODE_ID=nd,CURSOR='Hand',TOOLTIPID='Wipers: wheel for off, intermittent, slow, fast. Click for one wipe, hold right click to wash',DISABLE_INTERACTION_LOCK='True',MOUSEFLAGS_DEFAULT_IM='LeftSingle+RightSingle+RightRelease+WheelUp+WheelDown',MOUSEFLAGS_DRAG_IM='LeftSingle+RightSingle+RightRelease+WheelUp+WheelDown+Lock',
-    CALLBACKCODE_DEFAULT_IM=wheel+' '+ev('LeftSingle',one),CALLBACKCODE_DRAG_IM=wheel+' '+ev('LeftSingle',one)+' '+ev('Lock',one))
+  ev=lambda e,c:f"(M:Event) '{e}' scmi 0 == if{{ {c} }}";up='(L:BUS_Wiper, number) 1 + 3 min (>L:BUS_Wiper, number)';dn='(L:BUS_Wiper, number) 1 - 0 max (>L:BUS_Wiper, number)';one='1 (>L:BUS_WipeOnce, bool)';wash='1 (>L:BUS_Wash, bool) 0.6 (>L:BUS_WashT, number)';stop='0 (>L:BUS_Wash, bool)'
+  wheel=' '.join((ev('WheelUp',up),ev('WheelDown',dn),ev('LeftSingle',wash),ev('LeftRelease',stop),ev('RightSingle',one)))
+  return tpl('ASOBO_GT_MouseRect',NODE_ID=nd,CURSOR='Hand',TOOLTIPID='Wipers: wheel for off, intermittent, slow, fast. Hold click to wash, right click for one wipe',MOUSEFLAGS_DEFAULT_IM='LeftSingle+LeftRelease+RightSingle+WheelUp+WheelDown',MOUSEFLAGS_DRAG_IM='LeftSingle+LeftRelease+RightSingle+WheelUp+WheelDown+Lock+Unlock',
+    CALLBACKCODE_DEFAULT_IM=wheel,CALLBACKCODE_DRAG_IM=wheel+' '+ev('Lock',wash)+' '+ev('Unlock',stop))
 def foot_click(nd,code,tip):
   # IGNORE_ZTEST: without it MSFS drops the click when it thinks something visible is in front, as with invisible targets on a door
   ev=lambda e,c:f"(M:Event) '{e}' scmi 0 == if{{ {c} }}"
