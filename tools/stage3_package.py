@@ -277,7 +277,7 @@ def horn(nd):
   return tpl('ASOBO_GT_MouseRect',NODE_ID=nd,CURSOR='Hand',TOOLTIPID='Horn',MOUSEFLAGS_DEFAULT_IM='LeftSingle+LeftRelease',MOUSEFLAGS_DRAG_IM='LeftSingle+LeftRelease+Lock+Unlock',CALLBACKCODE_DEFAULT_IM=ev('LeftSingle',on)+' '+ev('LeftRelease',off),
     CALLBACKCODE_DRAG_IM=' '.join((ev('LeftSingle',on),ev('Lock',on),ev('LeftRelease',off),ev('Unlock',off))))
 def wipers(nd):
-  ev=lambda e,c:f"(M:Event) '{e}' scmi 0 == if{{ {c} }}";up='(L:BUS_Wiper, number) 1 + 3 min (>L:BUS_Wiper, number)';dn='(L:BUS_Wiper, number) 1 - 0 max (>L:BUS_Wiper, number)';one='1 (>L:BUS_WipeOnce, bool)';wash='1 (>L:BUS_Wash, bool) 0.6 (>L:BUS_WashT, number)';stop='0 (>L:BUS_Wash, bool)'
+  ev=lambda e,c:f"(M:Event) '{e}' scmi 0 == if{{ {c} }}";up='(L:BUS_WiperMode, number) 1 + 3 min (>L:BUS_WiperMode, number)';dn='(L:BUS_WiperMode, number) 1 - 0 max (>L:BUS_WiperMode, number)';one='1 (>L:BUS_WipeOnce, bool)';wash='1 (>L:BUS_Wash, bool) 0.6 (>L:BUS_WashT, number)';stop='0 (>L:BUS_Wash, bool)'
   wheel=' '.join((ev('WheelUp',up),ev('WheelDown',dn),ev('LeftSingle',wash),ev('LeftRelease',stop),ev('RightSingle',one)))
   return tpl('ASOBO_GT_MouseRect',NODE_ID=nd,CURSOR='Hand',TOOLTIPID='Wipers: wheel for off, intermittent, slow, fast. Hold click to wash, right click for one wipe',MOUSEFLAGS_DEFAULT_IM='LeftSingle+LeftRelease+RightSingle+WheelUp+WheelDown',MOUSEFLAGS_DRAG_IM='LeftSingle+LeftRelease+RightSingle+WheelUp+WheelDown+Lock+Unlock',
     CALLBACKCODE_DEFAULT_IM=wheel,CALLBACKCODE_DRAG_IM=wheel+' '+ev('Lock',wash)+' '+ev('Unlock',stop))
@@ -324,7 +324,7 @@ CONTROLS='''\t\t<Component ID="BUS_Controls">
 					@AIRSTART@
 					0 (&gt;L:BUS_Pick, number) 0 (&gt;L:BUS_Key, bool) 0 (&gt;L:BUS_Sent, bool) 0 (&gt;L:BUS_CabDoor, bool) @MOVE0@
 					0 (&gt;L:BUS_LightMode, number) 0 (&gt;L:BUS_LastBeam, bool) 0 (&gt;L:BUS_LastTaxi, bool) 0 (&gt;L:BUS_Fog, bool) -1 (&gt;L:BUS_LastInside1, number) -1 (&gt;L:BUS_LastInside2, number) -1 (&gt;L:BUS_LastInside3, number) 0 (&gt;L:BUS_DoorLightT, number) 0 (&gt;L:BUS_DoorLight, bool) 0 (&gt;L:BUS_LightCab, bool) 0 (&gt;L:BUS_LightLower, bool)
-					0 (&gt;L:BUS_Horn, bool) 0 (&gt;L:BUS_Wash, bool) 0 (&gt;L:BUS_WashT, number) 0 (&gt;L:BUS_WashMore, number) 0 (&gt;L:BUS_Wiper, number) 0 (&gt;L:BUS_WipeOnce, bool) 0 (&gt;L:BUS_WipeRun, bool) 0 (&gt;L:BUS_WipeR, number) 0 (&gt;L:BUS_WipeL, number) 0 (&gt;L:BUS_WipeN, bool) 0 (&gt;L:BUS_Main, bool) 0 (&gt;L:BUS_Flash, bool) 0 (&gt;L:BUS_FlashT, number) 0 (&gt;L:BUS_FlashHeld, number) 0 (&gt;L:BUS_Beam, bool) 0 (&gt;L:BUS_BeamWas, bool) 1 (&gt;L:BUS_BeamWait, number) 50 (&gt;L:BUS_StalkPos, number) 0 24 (&gt;K:2:LIGHT_POTENTIOMETER_SET) 0 25 (&gt;K:2:LIGHT_POTENTIOMETER_SET) 0 (&gt;L:BUS_TurnWas1, bool) 0 (&gt;L:BUS_TurnWas2, bool) 0 (&gt;L:BUS_SweepT, number) 0 (&gt;L:BUS_Sweep, number) (A:ELECTRICAL MASTER BATTERY:1, bool) (&gt;L:BUS_LastBattery, bool)
+					0 (&gt;L:BUS_Horn, bool) 0 (&gt;L:BUS_Wash, bool) 0 (&gt;L:BUS_WashT, number) 0 (&gt;L:BUS_WashMore, number) 0 (&gt;L:BUS_WiperMode, number) 0 (&gt;L:BUS_WipeOnce, bool) 0 (&gt;L:BUS_WipeRun, bool) 0 (&gt;L:BUS_WipeR, number) 0 (&gt;L:BUS_WipeL, number) 0 (&gt;L:BUS_WipeN, bool) 0 (&gt;L:BUS_Main, bool) 0 (&gt;L:BUS_Flash, bool) 0 (&gt;L:BUS_FlashT, number) 0 (&gt;L:BUS_FlashHeld, number) 0 (&gt;L:BUS_Beam, bool) 0 (&gt;L:BUS_BeamWas, bool) 1 (&gt;L:BUS_BeamWait, number) 50 (&gt;L:BUS_StalkPos, number) 0 24 (&gt;K:2:LIGHT_POTENTIOMETER_SET) 0 25 (&gt;K:2:LIGHT_POTENTIOMETER_SET) 0 (&gt;L:BUS_TurnWas1, bool) 0 (&gt;L:BUS_TurnWas2, bool) 0 (&gt;L:BUS_SweepT, number) 0 (&gt;L:BUS_Sweep, number) (A:ELECTRICAL MASTER BATTERY:1, bool) (&gt;L:BUS_LastBattery, bool)
 					(A:FLAPS HANDLE INDEX, number) (&gt;L:BUS_LastFlaps, number)
 					(A:SPOILERS HANDLE POSITION, percent) 50 &gt; (&gt;L:BUS_LastSpoiler, bool)
 				</UPDATE_CODE>
@@ -389,11 +389,11 @@ WIPE=f'''(L:BUS_Horn, bool) if{{ (L:BUS_HornT, number) (L:BUS_cdt, number) + (>L
 					(L:BUS_Wash, bool) if{{ (L:BUS_WashHeld, number) (L:BUS_cdt, number) + (>L:BUS_WashHeld, number) (L:BUS_WashHeld, number) 10 > if{{ 0 (>L:BUS_Wash, bool) }} els{{ (L:BUS_WashT, number) 0.1 max (>L:BUS_WashT, number) }} }} els{{ 0 (>L:BUS_WashHeld, number) }}
 					{BAT} if{{
 						(L:BUS_WashT, number) 0 > if{{ 2 (>L:BUS_WashMore, number) (L:BUS_WashT, number) (L:BUS_cdt, number) - 0 max (>L:BUS_WashT, number) }}
-						(L:BUS_Wiper, number) 1 == if{{ (L:BUS_WipeT, number) (L:BUS_cdt, number) + (>L:BUS_WipeT, number) }} els{{ 99 (>L:BUS_WipeT, number) }}
-						(L:BUS_WipeRun, bool) ! (L:BUS_Wiper, number) 2 >= (L:BUS_WipeOnce, bool) or (L:BUS_WashMore, number) 0 > or (L:BUS_Wiper, number) 1 == (L:BUS_WipeT, number) 6 > and or and if{{
+						(L:BUS_WiperMode, number) 1 == if{{ (L:BUS_WipeT, number) (L:BUS_cdt, number) + (>L:BUS_WipeT, number) }} els{{ 99 (>L:BUS_WipeT, number) }}
+						(L:BUS_WipeRun, bool) ! (L:BUS_WiperMode, number) 2 >= (L:BUS_WipeOnce, bool) or (L:BUS_WashMore, number) 0 > or (L:BUS_WiperMode, number) 1 == (L:BUS_WipeT, number) 6 > and or and if{{
 							(L:BUS_WashMore, number) 1 - 0 max (>L:BUS_WashMore, number) 1 (>L:BUS_WipeRun, bool) 0 (>L:BUS_WipeOnce, bool) 0 (>L:BUS_WipeT, number) (L:BUS_WipeN, bool) ! (>L:BUS_WipeN, bool)
 						}}
-						(L:BUS_Wiper, number) 3 == if{{ 1.114 }} els{{ 0.796 }} (L:BUS_cdt, number) * (>L:BUS_WipeStep, number)
+						(L:BUS_WiperMode, number) 3 == if{{ 1.114 }} els{{ 0.796 }} (L:BUS_cdt, number) * (>L:BUS_WipeStep, number)
 						(L:BUS_WipeR, number) 1 > (L:BUS_WipeR, number) 1.1 < and (L:BUS_WipeL, number) 1.1 < and (>L:BUS_WipeHold, bool)
 						(L:BUS_WipeRun, bool) (L:BUS_WipeHold, bool) ! and if{{ (L:BUS_WipeR, number) (L:BUS_WipeStep, number) + (>L:BUS_WipeR, number) }}
 						(L:BUS_WipeR, number) 0.2 > (L:BUS_WipeL, number) 0 > or if{{ (L:BUS_WipeL, number) (L:BUS_WipeStep, number) + 2 min (>L:BUS_WipeL, number) }}

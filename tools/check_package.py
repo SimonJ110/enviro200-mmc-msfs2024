@@ -138,6 +138,11 @@ for f in sorted(os.listdir(C+'/model')):
     ids=[(n_.get('extensions',{}).get('ASOBO_unique_id') or {}).get('id') for n_ in json.load(open(C+'/model/'+f))['nodes']]
     if None in ids: bad.append(('node without ID',f,ids.count(None)))
     if len(ids)!=len(set(ids)): bad.append(('ID used twice',f))
+# ---- MSFS ignores capitals in variable names, so two names that differ only in capitals are one and the same
+names_={}
+for x in('BUS_E200MMC','BUS_E200MMC_INT'):
+  for v_ in re.findall(r'\((?:&gt;|>)?(L:(?:1:)?\w+)',open(f'{C}/model/{x}.xml').read()): names_.setdefault(v_.lower(),set()).add(v_)
+bad+=[('same name in different capitals',sorted(v_)) for v_ in names_.values() if len(v_)>1]
 # ---- the walkable shapes must be solid in every outside model, and nothing else may be
 for f in('BUS_E200MMC_LOD0.gltf','BUS_E200MMC_LOD1.gltf','BUS_E200MMC_LOD2.gltf'):
   g=json.load(open(C+'/model/'+f));solid={q['name'] for q in g['nodes'] if 'mesh' in q and any('Collision' in g['materials'][p['material']].get('extensions',{}).get('ASOBO_tags',{}).get('tags',[]) for p in g['meshes'][q['mesh']]['primitives'])}
