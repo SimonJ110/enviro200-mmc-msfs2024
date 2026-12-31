@@ -75,5 +75,24 @@ for x in('BUS_E200MMC.xml','BUS_E200MMC_INT.xml'):
   if 'INT' in x:
     for a,b in re.findall(r'texture=(\S+)\nmirror=(\S+)',open(C+'/panel/panel.cfg').read()):
       if a not in mats or b not in N: bad.append(('mirror',a,b))
+# ---- the tyres in the model must touch the ground exactly where the contact points do
+import numpy as np
+def low(f,pat):
+  g=json.load(open(C+'/model/'+f));par={c:i for i,q in enumerate(g['nodes']) for c in q.get('children',[])}
+  def mat(i):
+    q=g['nodes'][i];x,y,z,w=q.get('rotation',[0,0,0,1]);R=np.array([[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],[2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],[2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]])
+    M=np.eye(4);M[:3,:3]=R*np.array(q.get('scale',[1,1,1]));M[:3,3]=q.get('translation',[0,0,0]);return mat(par[i])@M if i in par else M
+  out=[]
+  for i,q in enumerate(g['nodes']):
+    if 'mesh' in q and re.match(pat,q['name']):
+      for p_ in g['meshes'][q['mesh']]['primitives']:
+        a=g['accessors'][p_['attributes']['POSITION']];lo,hi=a['min'],a['max'];out.append(min((mat(i)@np.array([*v,1]))[1] for v in itertools.product(*zip(lo,hi))) if 0 else (mat(i)[1,3]))
+  return min(out)
+fm=open(C+'/config/flight_model.cfg').read();pt=[[float(v) for v in l.split('Properties:')[1].split(',')] for l in re.findall(r'(?m)^point\.[0-3] .*$',fm)]
+hub=low('BUS_E200MMC_LOD0.gltf','wheel_');cg=float(re.search(r'static_cg_height = ([\d.]+)',fm).group(1))*.3048
+for q in pt:
+  g_=(q[3]+q[8])*.3048
+  if abs(hub-.423-g_)>.01 or abs(g_+cg)>.01: bad.append(('ground height',round(hub-.423,3),round(g_,3),round(-cg,3)))
+print('road level: tyres',round(hub-.423,3),'wheels',round((pt[0][3]+pt[0][8])*.3048,3),'spawn',round(-cg,3))
 print('xml files',n,'scripts run',scripts,'problems',len(bad));[print(' ',b) for b in bad[:30]]
 sys.exit(bool(bad))

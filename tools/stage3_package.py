@@ -16,6 +16,9 @@ def w(p,s):
   os.makedirs(os.path.dirname(p),exist_ok=True);open(p,'w',encoding='utf-8',newline='\r\n').write(s)
 def rd(n): return open(f'{SC}/config/{n}.cfg',encoding='cp1252',newline=None).read()
 FT=1/.3048
+# The OMSI model has its origin at road level. Aircraft have it near the centre of gravity, and MSFS spawns the
+# vehicle and the avatar from that, so the whole bus is lowered by RISE and every height below is measured from there.
+RISE=.969375
 # ------------------------------------------------------------ project files
 w(f'{OUT}/Enviro200MMC_Project.xml',f'''<?xml version="1.0" encoding="utf-8"?>
 <Project Version="2" Name="Enviro200MMC_Project" FolderName="Packages" MetadataFolderName="PackagesMetadata">
@@ -69,7 +72,7 @@ s=re.sub(r'(?ms)^\[EFFECTS\].*?(?=^\[)','',s);w(C+'/config/aircraft.cfg',s)
 w(P+'/config/aircraft.cfg','[MODULAR_MERGE]\nauto = true\n\n[FLTSIM.0]\ntitle = "Enviro200 MMC 11.5m" ; Variation name\n')
 for n in('ai','gameplay','cockpit'): w(f'{C}/config/{n}.cfg',rd(n))
 # engine: only used as an on/off engine. All movement comes from BUS_Drivetrain, so the propeller gives no thrust.
-w(C+'/config/engines.cfg',edit(rd('engines'),{'Engine.0':f'{-4.6*FT:.2f}, 0, {.9*FT:.2f}','thrust_scalar':'0.01','fuel_air_auto_mixture':'1'}))
+w(C+'/config/engines.cfg',edit(rd('engines'),{'Engine.0':f'{-4.6*FT:.2f}, 0, {(.9-RISE)*FT:.2f}','thrust_scalar':'0.01','fuel_air_auto_mixture':'1'}))
 # flight model
 s=rd('flight_model');lb=2.20462;slug=.737562
 m=8301;L_,W_,H_=11.57,2.5,2.86
@@ -77,36 +80,37 @@ m=8301;L_,W_,H_=11.57,2.5,2.86
 # Stall speeds must stay HIGH: MSFS scales lift from them, so a low value makes the bus take off.
 ch={}
 ch.update({'max_gross_weight':f'{12960*lb:.0f}','empty_weight':f'{m*lb:.0f}','reference_datum_position':'0, 0, 0',
- 'empty_weight_CG_position':f'{(-3.705169+.4*6.467935)*FT:.2f}, 0, {.969375*FT:.2f}',
+ 'empty_weight_CG_position':f'{(-3.705169+.4*6.467935)*FT:.2f}, 0, 0',
  'empty_weight_pitch_MOI':f'{m*(L_**2+H_**2)/12*slug:.0f}','empty_weight_roll_MOI':f'{m*(W_**2+H_**2)/12*slug:.0f}','empty_weight_yaw_MOI':f'{m*(L_**2+W_**2)/12*slug:.0f}',
- 'max_number_of_stations':'2','static_pitch':'0','static_cg_height':f'{.969375*FT:.2f}','gear_system_type':'4',
- 'LeftMain':'-3, -2, 1.5, 29, 0','RightMain':'-3, 2, 1.5, 29, 0',
- 'wing_incidence':'0','wing_camber':'0.1','wing_pos_apex_vert':'3.2','htail_pos_vert':'3.2','vtail_pos_vert':'3.7','fuselage_center_pos':'-3.6, 0, 3.2',
+ 'max_number_of_stations':'2','static_pitch':'0','static_cg_height':f'{RISE*FT:.2f}','gear_system_type':'4',
+ 'LeftMain':'-3, -2, -1.5, 29, 0','RightMain':'-3, 2, -1.5, 29, 0',
+ 'wing_incidence':'0','wing_camber':'0.1','wing_pos_apex_vert':'0','htail_pos_vert':'0','vtail_pos_vert':'0.5','fuselage_center_pos':'-3.6, 0, 0',
  'spoiler_limit':'1','spoiler_extension_time':'0.5','spoiler_handle_available':'1',
  'p_factor_on_yaw':'0','torque_on_roll':'0','gyro_precession_on_yaw':'0','engine_wash_on_roll':'0',
  'full_flaps_stall_speed':'140','flaps_up_stall_speed':'150','extending-time':'0.5','max_on_ground_position':'2'})
 s=re.sub(r'(?m)^(station_load|point)\.\d+[ \t]*=.*\n','',s);s=re.sub(r'(?m)^flaps-position\.\d+[ \t]*=.*\n?','',s)
 s=edit(s,ch)
 # contact points: class,lon,lat,vert, damage(0=never), brake, radius, steer, static comp, max/static, damping, ext, retr, sound, limits
-r=.419*FT;sc=.25;fz,rz=2.762766*FT,-3.705169*FT;fx,rx=1.084*FT,.941*FT
-pts=[('Wheel_FL',f'1, {fz:.3f}, {-fx:.3f}, {-sc}, 3000, 1, {r:.3f}, 40, {sc}, 2.5, 0.7, 3, 3, 2, 0, 0'),('Wheel_FR',f'1, {fz:.3f}, {fx:.3f}, {-sc}, 3000, 2, {r:.3f}, 40, {sc}, 2.5, 0.7, 3, 3, 3, 0, 0'),
-     ('Wheel_RL',f'1, {rz:.3f}, {-rx:.3f}, {-sc}, 3000, 1, {r:.3f}, 0, {sc}, 2.5, 0.7, 3, 3, 2, 0, 0'),('Wheel_RR',f'1, {rz:.3f}, {rx:.3f}, {-sc}, 3000, 2, {r:.3f}, 0, {sc}, 2.5, 0.7, 3, 3, 3, 0, 0')]
+r=.419*FT;sc=.25;wv=f'{-RISE*FT-sc:.3f}';fz,rz=2.762766*FT,-3.705169*FT;fx,rx=1.084*FT,.941*FT
+pts=[('Wheel_FL',f'1, {fz:.3f}, {-fx:.3f}, {wv}, 3000, 1, {r:.3f}, 40, {sc}, 2.5, 0.7, 3, 3, 2, 0, 0'),('Wheel_FR',f'1, {fz:.3f}, {fx:.3f}, {wv}, 3000, 2, {r:.3f}, 40, {sc}, 2.5, 0.7, 3, 3, 3, 0, 0'),
+     ('Wheel_RL',f'1, {rz:.3f}, {-rx:.3f}, {wv}, 3000, 1, {r:.3f}, 0, {sc}, 2.5, 0.7, 3, 3, 2, 0, 0'),('Wheel_RR',f'1, {rz:.3f}, {rx:.3f}, {wv}, 3000, 2, {r:.3f}, 0, {sc}, 2.5, 0.7, 3, 3, 3, 0, 0')]
 for h,nm in((1.0,'Low'),(9.6,'Roof')):
   for z in(17,-20.4):
-    for x in(-4,4): pts.append((f'Body_{nm}_{"F" if z>0 else "R"}{"L" if x<0 else "R"}',f'2, {z}, {x}, {h}, 3000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0'))
+    for x in(-4,4): pts.append((f'Body_{nm}_{"F" if z>0 else "R"}{"L" if x<0 else "R"}',f'2, {z}, {x}, {h-RISE*FT:.2f}, 3000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0'))
 s=edit(s,{},[('CONTACT_POINTS',['allow_stopped_steering = 1','max_speed_full_steering = 12 ; ft/s','max_speed_decreasing_steering = 70 ; ft/s','min_available_steering_angle_pct = 0.15']+[f'point.{i} = Name:{n}#Properties:{q}' for i,(n,q) in enumerate(pts)])])
 s=s.rstrip()+'\nflaps-position.0 = 0, -1 ; selector N\nflaps-position.1 = 1, -1 ; selector D\nflaps-position.2 = 2, -1 ; selector R\n'
-s=re.sub(r'(?m)^max_number_of_stations.*$',lambda q:q.group(0)+f'\nstation_load.0 = 170, {3.96*FT:.1f}, {.7*FT:.1f}, 4.5, Driver\nstation_load.1 = 0, -4, 0, 4, Passengers',s)
+s=re.sub(r'(?m)^max_number_of_stations.*$',lambda q:q.group(0)+f'\nstation_load.0 = 170, {3.96*FT:.1f}, {.7*FT:.1f}, 1.3, Driver\nstation_load.1 = 0, -4, 0, 0.8, Passengers',s)
 w(C+'/config/flight_model.cfg',s)
 # systems: sample electrics, bus headlights
 s=rd('systems');s=re.sub(r'(?m)^lightdef\.\d+[ \t]*=.*\n','',s);z=5.18*FT
 defs=[(5,1,-.95,.80,4),(5,1,.95,.80,4),(6,2,-.95,.80,9),(6,2,.95,.80,9)]
-s=edit(s,{'autopilot_available':'0','type':'0'},[('LIGHTS',[f'lightdef.{i} = Type:{t}#Index:{ix}#LocalPosition:{z:.2f},{x*FT:.2f},{y*FT:.2f}#LocalRotation:{rot},0,0#EffectFile:LIGHT_ASOBO_Landing#PotentiometerIndex:1' for i,(t,ix,x,y,rot) in enumerate(defs)])])
+s=edit(s,{'autopilot_available':'0','type':'0'},[('LIGHTS',[f'lightdef.{i} = Type:{t}#Index:{ix}#LocalPosition:{z:.2f},{x*FT:.2f},{(y-RISE)*FT:.2f}#LocalRotation:{rot},0,0#EffectFile:LIGHT_ASOBO_Landing#PotentiometerIndex:1' for i,(t,ix,x,y,rot) in enumerate(defs)])])
 w(C+'/config/systems.cfg',s)
 # cameras: driver's eye from the OMSI bus; outside views moved clear of the body
-s=rd('cameras');s=edit(s,{'eyepoint':f'{(3.90-.05)*FT:.2f}, {(.699-.05)*FT:.2f}, {(1.90-.22)*FT:.2f}'})
+s=rd('cameras');s=edit(s,{'eyepoint':f'{(3.90-.05)*FT:.2f}, {(.699-.05)*FT:.2f}, {(1.90-.22-RISE)*FT:.2f}'})
 MOVE={'CoPilot':'-0.95, 0.22, 0.05','FixedOnPlane_Tail':'0, 3.6, -9','FixedOnPlane_Left_Wing':'-2.6, 1.8, 1','FixedOnPlane_Right_Wing':'2.6, 1.8, 1','FixedOnPlane_Belly':'-2.2, 0.6, 5','FixedOnPlane_Flaps':'-2.4, 2.4, -6','FixedOnPlane_Ailerons':'2.4, 2.4, -6','FixedOnPlane_Elevator':'0, 3.4, 5','FixedOnPlane_Rudder':'2.2, 1.2, -7','FixedOnPlane_LandingGear':'-2.2, 0.7, 4.2','FixedOnPlane_Propeller':'0, 1.6, 7.5'}
 for t,xyz in MOVE.items():
+  if t!='CoPilot': a_,b_,c_=map(float,xyz.split(','));xyz=f'{a_}, {b_-RISE:.2f}, {c_}'
   i=s.index(f'Title = "{t}"');j=s.index('InitialXyz',i);k=s.index('\n',j);s=s[:j]+f'InitialXyz = {xyz}'+s[k:]
 w(C+'/config/cameras.cfg',s)
 for f in os.listdir(SC+'/flt'): w(f'{C}/flt/{f.lower()}',open(f'{SC}/flt/{f}',encoding='cp1252',newline=None).read())
@@ -115,8 +119,14 @@ w(C+'/model/model.cfg','[model.options]\nwithExterior_showInterior=true\nwithExt
 # ------------------------------------------------------------ models and textures
 M=paths.STAGE2+'model/';used=set()
 for f in sorted(os.listdir(M)):
-  if f.endswith(('.gltf','.bin')): shutil.copy(M+f,C+'/model/'+f)
-  if f.endswith('.gltf'): used|={os.path.basename(i['uri']) for i in json.load(open(M+f))['images']}
+  if f.endswith('.bin'): shutil.copy(M+f,C+'/model/'+f)
+  if f.endswith('.gltf'):
+    g=json.load(open(M+f));moving={c['target']['node'] for a in g.get('animations',[]) for c in a['channels']}
+    for i in g['scenes'][g.get('scene',0)]['nodes']:
+      assert i not in moving and 'matrix' not in g['nodes'][i],g['nodes'][i]['name']
+      t=g['nodes'][i].get('translation',[0,0,0]);g['nodes'][i]['translation']=[t[0],t[1]-RISE,t[2]]
+    json.dump(g,open(C+'/model/'+f,'w'),separators=(',',':'))
+    used|={os.path.basename(i['uri']) for i in json.load(open(M+f))['images']}
 emis=set(json.load(open(paths.STAGE2+'emissive.json')));os.makedirs(C+'/texture',exist_ok=True)
 for t in sorted(used):
   shutil.copy(paths.STAGE2+'texture/'+t,C+'/texture/'+t)
