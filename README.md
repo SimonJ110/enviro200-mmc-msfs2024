@@ -12,9 +12,13 @@ Tools and code for a private, personal conversion of an OMSI 2 bus into a drivab
 | MSFS materials, interior and exterior models, LODs | Done |
 | Engine and gearbox code | Working in MSFS |
 | MSFS package, flight model, contact points and cameras | Working in MSFS, still being tuned |
-| Doors, lights, dials, mirrors, 38 selectable destinations | Working in MSFS, still being tuned |
+| Doors, lights, dials, rear views, 38 selectable destinations | Working in MSFS, still being tuned |
 | Sounds: engine, retarder, road, doors, switches | Working in MSFS |
+| Walking on board, solid seats and walls, clicks on foot | Working in MSFS |
+| Air system, kneeling | Working in MSFS |
 | Driver's screen, ticket machine | To do |
+
+See [CHANGELOG.md](CHANGELOG.md) for what has changed and [TODO.md](TODO.md) for what is next.
 
 ## Contents
 

@@ -2,8 +2,6 @@
 
 ## Requested
 - [ ] **Avatar:** everything on foot works (floor, seats, walls, cab door, sitting down). Still to do: step out onto the front platform without a seat helper of our own (that crashed the sim), passenger doors solid when shut.
-- [ ] **Emergency door buttons:** make them work in avatar (walk-around) mode, so the doors can be opened from inside and outside on foot.
-- [ ] **Driver's seat:** click the seat to enter or leave the cab, moving between driving and walking around on board.
 - [x] **Kneeling:** confirmed in the sim. Front only, 80 mm, hold the buttons, parking brake on, levels when the brake comes off. Extra: the kneeling symbol on the driver display.
 
 ## Waiting for test results
@@ -31,11 +29,12 @@
 - [ ] Lower saloon switch works all saloon lights (upper switch is redundant)
 - [ ] Parking brake lever
 - [ ] Hanover panel: full keypad and live screen set the destination
-- [ ] Cab door handle, cab window and both sun blinds (mouse wheel)
-- [ ] On foot: emergency door buttons, and the driver's seat to sit down or get up
+- [x] Cab door and latch, cab window and both sun blinds, set to any percentage
+- [x] On foot: emergency door buttons, cab door, and the driver's seat to sit down
+- [x] Master switch turns everything off, and the compressor only fills the tanks with the engine running
 
 ## Later
-- [ ] More sounds: horn, turbo, brake squeal, wipers, kneeling, ramp, stop bell
+- [ ] More sounds: horn, turbo, brake squeal, wipers, ramp, stop bell
 - [ ] Wiper and wheelchair ramp controls
 - [ ] Driver's screen and ticket machine screen
 - [ ] Next-stop bells, reversing camera

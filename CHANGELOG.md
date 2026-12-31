@@ -1,0 +1,65 @@
+# Changelog
+
+Changes to the Enviro200 MMC conversion for Microsoft Flight Simulator 2024. Newest first.
+The bus model, textures and sounds are V3D's and are not part of this repository.
+
+## 31 December 2026
+
+First drivable, walkable version. Tested in MSFS 2024 except where noted.
+
+### Added
+
+**Driving**
+- Suspension at the OMSI bus's ride height. The bus sinks as it is loaded.
+- Passenger weight from the tablet's Cargo tab, in four equal areas, with the real gross weight. The drivetrain feels the load.
+- Kneeling: hold the dash buttons to lower or raise the front by up to 80 mm. It needs the parking brake on, uses air, and levels itself when the brake is released.
+- Two air tanks with working dials and a low air warning. The brakes, doors and kneeling use air.
+- Three rear-facing views in place of mirrors, which MSFS 2024 does not support.
+
+**Cab**
+- Light knob on the mouse wheel: off, side lights, dipped beam. Middle click pulls it out for the rear fog light.
+- Hanover panel with keypad and live screen for choosing from 38 destinations (not fully confirmed).
+- Cab door, opening window, and front and side sun blinds. The window and blinds can be set to any percentage.
+- Cab light, lower saloon lights, hazards, indicators, parking brake lever, and a needle sweep and bulb check at switch-on.
+
+**On foot**
+- Walk on through the front doors, down the aisle to the back seats, and click the driver's seat to sit down.
+- Solid floor, seats, panels and cab walls. The cab door blocks the way when open.
+- Emergency door buttons inside and outside.
+- Middle click the cab door from the driver's seat to step out.
+
+**Sounds**
+- Engine note that follows revs, gears and load, plus the starter, Voith retarder, idle in gear, tyres, doors, indicators, reversing beeper, switches, air and kneeling. Each is placed where it belongs on the bus.
+
+**Tools**
+- Automatic checks for the package, sounds, air system, kneeling and master switch.
+
+### Fixed
+- The bus spawned in the air or fell through the ground.
+- The steering wheel, dials and wipers turned about the wrong axis.
+- Headlights and front indicators did not light, and the side lights made the whole bus glow.
+- Indicators, doors and sounds drifted out of time at different frame rates.
+- The master switch turned off only one of the three batteries.
+- The air tanks could charge without the engine running.
+- Clicks did nothing on foot: they have to be in the outside model, and MSFS's camera state still reports the cockpit while walking.
+- The seat click covered everything else in the cab.
+
+### Removed
+- A driver's seat helper of our own, meant to let you step out onto the front platform. The sim crashed as the bus loaded, and the crash stopped once it was taken out.
+
+### Known issues
+- Stepping out of the cab puts you outside the bus, not on the front platform.
+- The front doors do not block you on foot when shut.
+- The ceiling lamps glow but may not light the area around them (paused).
+- Copying files into the project while the sim is open makes MSFS reload the bus. This can put the avatar underground until the sim is restarted.
+- The avatar needs about 1.1 m of space, so the solid part of each seat is set back from the aisle.
+
+### Still to do
+- Horn, wipers, wheelchair ramp, stop bells, driver's screen, ticket machine and GSX passengers. See [TODO.md](TODO.md).
+
+## 23 December 2026
+
+### Added
+- Tools to bring the OMSI 2 bus into Blender and export it for MSFS 2024.
+- Drivetrain based on the bus's own figures: Cummins ISB 180 hp and Voith 4-speed.
+- MSFS package builder, 38 destinations, first controls and package checks.
