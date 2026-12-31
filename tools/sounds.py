@@ -82,7 +82,7 @@ def xml():
       o+='\t\t\t<Range LowerBound="0.5"/>\n'+(r[6] if kind=='loop' else '')+'\t\t</Sound>\n'
   return o+'\t</SimVarSounds>\n</SoundInfo>\n'
 # ---- triggers. Single sounds: (what to watch, sounds when it becomes true, sounds when it becomes false)
-BAT='(A:ELECTRICAL MASTER BATTERY, bool)';ENG='(A:GENERAL ENG COMBUSTION:1, bool)'
+BAT='(A:ELECTRICAL MASTER BATTERY:1, bool)';ENG='(A:GENERAL ENG COMBUSTION:1, bool)'
 def triggers(blink):
   sw=lambda c:(c,['SwitchOn'],['SwitchOff'])
   WATCH=[(ENG,['EngineOn'],['EngineOff']),(BAT,['PowerOn'],[]),

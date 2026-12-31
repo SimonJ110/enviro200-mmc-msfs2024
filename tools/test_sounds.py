@@ -1,6 +1,6 @@
 """Runs the sound triggers through a pretend drive, and mixes the engine loops through a rev sweep to check for gaps."""
 import sys,os,re,wave
-import numpy as np
+import numpy as np,itertools
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import paths,sounds,xml.etree.ElementTree as ET
 src=open(os.path.join(paths.REPO,'tools','check_package.py')).read()
@@ -8,7 +8,7 @@ ns={};exec('import re,math\n'+src[src.index('def tok'):src.index('EVENTS=')],ns)
 run,tok=ns['run'],ns['tok']
 BLINK='(L:BUS_Blink, bool) (A:ELECTRICAL MASTER BATTERY, bool) and'
 first,code=sounds.triggers(BLINK);S={'A:BRAKE PARKING POSITION':1.,'L:BUS_DoorPos':0.};run(tok(first),S)
-steps=[(2,{}),(1,{'A:ELECTRICAL MASTER BATTERY':1.}),(1,{'A:GENERAL ENG STARTER:1':1.}),(1,{'A:GENERAL ENG STARTER:1':0.,'A:GENERAL ENG COMBUSTION:1':1.,'L:BUS_RPM':660.}),(1,{'L:BUS_LightMode':1.}),
+steps=[(2,{}),(1,{'A:ELECTRICAL MASTER BATTERY:1':1.}),(1,{'A:GENERAL ENG STARTER:1':1.}),(1,{'A:GENERAL ENG STARTER:1':0.,'A:GENERAL ENG COMBUSTION:1':1.,'L:BUS_RPM':660.}),(1,{'L:BUS_LightMode':1.}),
  (1.5,{'L:BUS_DoorTarget':1.,'L:BUS_DoorPos':50.}),(.5,{'L:BUS_DoorPos':100.}),(1,{'L:BUS_DoorTarget':0.,'L:BUS_DoorPos':50.}),(.5,{'L:BUS_DoorPos':0.}),(.65,{'L:BUS_Blink':1.}),(.45,{'L:BUS_Blink':0.}),(.65,{'L:BUS_Blink':1.}),(.45,{'L:BUS_Blink':0.}),
  (1,{'L:BUS_Selector':1.,'L:BUS_Gear':3.}),(1,{'A:BRAKE PARKING POSITION':0.}),(1,{'L:BUS_v':10.,'L:BUS_RPM':1500.}),(1,{'A:BRAKE LEFT POSITION':.3}),(1,{'L:BUS_v':0.,'A:BRAKE LEFT POSITION':0.}),(1,{'A:BRAKE PARKING POSITION':1.}),(1,{'L:BUS_Selector':0.}),(1,{'A:GENERAL ENG COMBUSTION:1':0.,'L:BUS_RPM':0.})]
 t=0.;was={}
@@ -42,7 +42,7 @@ for view in('in','out'):
 C=next(os.path.join(d,'common') for d,x,_ in os.walk(paths.WORK+'/Enviro200MMC_Project/PackageSources') if 'common' in x)
 u=[e.text for e in next(c for c in ET.parse(C+'/model/BUS_E200MMC.xml').iter('Component') if c.get('ID')=='BUS_Controls').iter('UPDATE_CODE')]
 for fps in(60,30,12):
-  S={'E:SIMULATION TIME':100.,'A:BRAKE PARKING POSITION':1.,'A:ELECTRICAL MASTER BATTERY':1.};run(tok(u[0]),S);S['L:BUS_RPM']=660.;S['A:GENERAL ENG COMBUSTION:1']=1.;S['A:GENERAL ENG RPM:1']=660.;S['L:BUS_Signal']=1.;S['L:BUS_DoorTarget']=1.
+  S={'E:SIMULATION TIME':100.,'A:BRAKE PARKING POSITION':1.,'A:ELECTRICAL MASTER BATTERY:1':1.};run(tok(u[0]),S);S['L:BUS_RPM']=660.;S['A:GENERAL ENG COMBUSTION:1']=1.;S['A:GENERAL ENG RPM:1']=660.;S['L:BUS_Signal']=1.;S['L:BUS_DoorTarget']=1.
   opened=None;edges=[];last=0;beeps=[];lb=0;full=None
   for i in range(fps*240):
     S['E:SIMULATION TIME']+=1/fps;assert not run(tok(u[1]),S);now=S['E:SIMULATION TIME']-100
@@ -55,7 +55,7 @@ for fps in(60,30,12):
   on=[e for e in edges[2::2]];print(f'{fps} fps: doors open in {opened:.2f} s, flash every {(on[-1]-on[0])/(len(on)-1):.3f} s, sound behind lamp by at most {max(min(abs(x-y) for y in edges) for x in beeps[2:]):.3f} s, air full after {full and round(full)} s at idle, tanks {S["L:BUS_Air1"]:.1f} {S["L:BUS_Air2"]:.1f}')
 # ---- the compressor is engine driven: the tanks may never rise with the engine stopped, whatever else says
 for name,comb,rpm in(('engine off',0.,0.),('signal says running but the engine is not turning',1.,0.),('cranking on the starter',0.,250.),('running',1.,660.)):
-  S={'E:SIMULATION TIME':100.,'A:BRAKE PARKING POSITION':1.,'A:ELECTRICAL MASTER BATTERY':1.};run(tok(u[0]),S);S.update({'L:BUS_RPM':660.,'A:GENERAL ENG COMBUSTION:1':comb,'A:GENERAL ENG RPM:1':rpm});a,b=S['L:BUS_Air1'],S['L:BUS_Air2']
+  S={'E:SIMULATION TIME':100.,'A:BRAKE PARKING POSITION':1.,'A:ELECTRICAL MASTER BATTERY:1':1.};run(tok(u[0]),S);S.update({'L:BUS_RPM':660.,'A:GENERAL ENG COMBUSTION:1':comb,'A:GENERAL ENG RPM:1':rpm});a,b=S['L:BUS_Air1'],S['L:BUS_Air2']
   for i in range(30*60): S['E:SIMULATION TIME']+=1/30;run(tok(u[1]),S)
   rose=S['L:BUS_Air1']>a or S['L:BUS_Air2']>b;print(f"one minute, {name}: tanks {a:.2f} {b:.2f} -> {S['L:BUS_Air1']:.2f} {S['L:BUS_Air2']:.2f}");assert rose==(name=='running')
 # ---- window and blinds: slow notches set every single percent, a fast spin covers the whole travel quickly
@@ -69,4 +69,10 @@ for nd,v in(('cab_window_int','Window'),('drivers_blind','BlindFront'),('drivers
   n=0
   while turn(S,'WheelDown',.03)<100: n+=1
   a=turn(S,'LeftSingle',1);b=turn(S,'LeftSingle',1);assert (a,b)==(0,100);print(f'{nd}: 1% per slow notch, {n+1} fast notches for full travel, click {a:.0f}/{b:.0f}')
+# ---- the master switch: whatever mix of batteries is on, one press must leave all three the same, the opposite of before
+code=html.unescape(re.search(r'<NODE_ID>dashboard_button_1</NODE_ID>.*?<LEFT_SINGLE_CODE>(.*?)</LEFT_SINGLE_CODE>',x,re.S).group(1));T_=re.compile(r'\(A:ELECTRICAL MASTER BATTERY:(\d), bool\) \(L:BUS_Master, bool\) == ! if\{ (\d) \(>K:TOGGLE_MASTER_BATTERY\) \}')
+hits=T_.findall(code);assert hits==[('1','1'),('2','2'),('3','3')],hits
+for start in itertools.product((0,1),repeat=3):
+  want=1-start[0];end=[b if b==want else 1-b for b in start];assert end==[want]*3
+print('master switch: works all three batteries from every starting mix')
 

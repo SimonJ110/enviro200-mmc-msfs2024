@@ -182,7 +182,7 @@ for t in sorted(used):
 w(C+'/texture/texture.cfg','[fltsim]\n')
 # ------------------------------------------------------------ behaviours
 esc=lambda c:c.replace('&','&amp;').replace('<','&lt;').replace('>','&gt;')
-BAT='(A:ELECTRICAL MASTER BATTERY, bool)';NAV='(L:BUS_LightMode, number) 0 >';BLINK='(L:BUS_Blink, bool)'
+BAT='(A:ELECTRICAL MASTER BATTERY:1, bool)';NAV='(L:BUS_LightMode, number) 0 >';BLINK='(L:BUS_Blink, bool)'
 SIG=lambda s:f'(L:BUS_Hazard, bool) (L:BUS_Signal, number) {s} == or {BLINK} and {BAT} and'
 IGN='(A:GENERAL ENG COMBUSTION:1, bool)'
 # Running lights: full on their own, dimmer with the side lights, nearly out on the side that is indicating (as OMSI)
@@ -198,9 +198,11 @@ LAMP['lcd']=BAT
 SPECIAL={'dashboard_display':'0','dashboard_button_fog_light':f'(L:BUS_Fog, bool) {BAT} and','gear_selector_d':f'(L:BUS_Selector, number) 1 == 0.9 * 0.1 + {BAT} *','gear_selector_n':f'(L:BUS_Selector, number) 0 == 0.9 * 0.1 + {BAT} *','gear_selector_r':f'(L:BUS_Selector, number) 2 == 0.9 * 0.1 + {BAT} *',
  'dashboard_door_open_display':f'(L:BUS_DoorPos, number) 2 > {BAT} and'}
 n=len(DESTINATIONS)
+# the sample aircraft has three batteries and engine start turns them all on, so the master switch must turn them all off
+MASTER='(A:ELECTRICAL MASTER BATTERY:1, bool) ! (>L:BUS_Master, bool) '+' '.join(f'(A:ELECTRICAL MASTER BATTERY:{i}, bool) (L:BUS_Master, bool) == ! if{{ {i} (>K:TOGGLE_MASTER_BATTERY) }}' for i in(1,2,3))
 CLICK={'gear_selector_d':('1 (>L:BUS_Selector, number)','Gearbox: Drive'),'gear_selector_n':('0 (>L:BUS_Selector, number)','Gearbox: Neutral'),'gear_selector_r':('2 (>L:BUS_Selector, number)','Gearbox: Reverse'),
  'dashboard_button_24a':('(L:BUS_DoorTarget, bool) ! (>L:BUS_DoorTarget, bool)','Doors: open or close'),'dashboard_button_24b':('(L:BUS_DoorTarget, bool) ! (>L:BUS_DoorTarget, bool)','Doors: open or close'),
- 'dashboard_button_1':('1 (>K:TOGGLE_MASTER_BATTERY)','Master switch'),'dashboard_button_2b':('1 (>K:ENGINE_AUTO_START)','Engine start'),'dashboard_button_2a':('1 (>K:ENGINE_AUTO_SHUTDOWN)','Engine stop'),
+ 'dashboard_button_1':(MASTER,'Master switch'),'dashboard_button_2b':('1 (>K:ENGINE_AUTO_START)','Engine start'),'dashboard_button_2a':('1 (>K:ENGINE_AUTO_SHUTDOWN)','Engine stop'),
  'dashboard_button_5':('(L:BUS_LightCab, bool) ! (>L:BUS_LightCab, bool)','Cab light'),'dashboard_button_7':('(L:BUS_LightLower, bool) ! (>L:BUS_LightLower, bool)','Lower saloon lights'),   # button 8 is the upper saloon switch: single-deck bus, so it does nothing
  'dashboard_button_12':('(L:BUS_Hazard, bool) ! (>L:BUS_Hazard, bool)','Hazard lights'),
  'indicator_stalk':('(L:BUS_Signal, number) 1 + 3 % (>L:BUS_Signal, number)','Indicators: off, left, right'),
@@ -283,7 +285,7 @@ CONTROLS='''\t\t<Component ID="BUS_Controls">
 					@AIRSTART@
 					0 (&gt;L:BUS_Pick, number) 0 (&gt;L:BUS_Key, bool) 0 (&gt;L:BUS_Sent, bool) 0 (&gt;L:BUS_CabDoor, bool) @MOVE0@
 					0 (&gt;L:BUS_LightMode, number) 0 (&gt;L:BUS_LastBeam, bool) 0 (&gt;L:BUS_LastTaxi, bool) 0 (&gt;L:BUS_Fog, bool) -1 (&gt;L:BUS_LastInside1, number) -1 (&gt;L:BUS_LastInside2, number) -1 (&gt;L:BUS_LastInside3, number) 0 (&gt;L:BUS_DoorLightT, number) 0 (&gt;L:BUS_DoorLight, bool) 0 (&gt;L:BUS_LightCab, bool) 0 (&gt;L:BUS_LightLower, bool)
-					0 (&gt;L:BUS_SweepT, number) 0 (&gt;L:BUS_Sweep, number) (A:ELECTRICAL MASTER BATTERY, bool) (&gt;L:BUS_LastBattery, bool)
+					0 (&gt;L:BUS_SweepT, number) 0 (&gt;L:BUS_Sweep, number) (A:ELECTRICAL MASTER BATTERY:1, bool) (&gt;L:BUS_LastBattery, bool)
 					(A:FLAPS HANDLE INDEX, number) (&gt;L:BUS_LastFlaps, number)
 					(A:SPOILERS HANDLE POSITION, percent) 50 &gt; (&gt;L:BUS_LastSpoiler, bool)
 				</UPDATE_CODE>
@@ -298,8 +300,8 @@ CONTROLS='''\t\t<Component ID="BUS_Controls">
 						(L:BUS_BlinkT, number) 0.65 &lt; (&gt;L:BUS_Blink, bool)
 					} els{ 0 (&gt;L:BUS_BlinkT, number) 0 (&gt;L:BUS_Blink, bool) }
 @AIR@					(L:BUS_SweepT, number) (L:BUS_cdt, number) - 0 max (&gt;L:BUS_SweepT, number)
-					(A:ELECTRICAL MASTER BATTERY, bool) (L:BUS_LastBattery, bool) ! and if{ 2.4 (&gt;L:BUS_SweepT, number) }
-					(A:ELECTRICAL MASTER BATTERY, bool) (&gt;L:BUS_LastBattery, bool)
+					(A:ELECTRICAL MASTER BATTERY:1, bool) (L:BUS_LastBattery, bool) ! and if{ 2.4 (&gt;L:BUS_SweepT, number) }
+					(A:ELECTRICAL MASTER BATTERY:1, bool) (&gt;L:BUS_LastBattery, bool)
 					1 (L:BUS_SweepT, number) 1.2 - abs 1.2 / - 0 max 100 * (&gt;L:BUS_Sweep, number)
 					(L:BUS_LightMode, number) 0 == if{ 0 (&gt;L:BUS_Fog, bool) }
 					(L:BUS_DoorPos, number) 0 &gt; if{ 2 (&gt;L:BUS_DoorLightT, number) } els{ (L:BUS_DoorLightT, number) (L:BUS_cdt, number) - 0 max (&gt;L:BUS_DoorLightT, number) }

@@ -70,7 +70,7 @@ for x in('BUS_E200MMC.xml','BUS_E200MMC_INT.xml'):
   for tag,want in(('UPDATE_CODE',0),('LEFT_SINGLE_CODE',0),('CALLBACKCODE_DEFAULT_IM',0),('CALLBACKCODE_DRAG_IM',0),('ANIM_CODE',1),('EMISSIVE_CODE',1),('VISIBILITY_CODE',1)):
     for c in r.iter(tag):
       for v in itertools.product((0,1),(0,1,2),(0.,7.)):
-        S={k:float(v[0]) for k in('A:ELECTRICAL MASTER BATTERY','A:LIGHT NAV','A:LIGHT TAXI','A:GENERAL ENG COMBUSTION:1','L:BUS_Hazard')};S.update({'L:BUS_Selector':float(v[1]),'A:VELOCITY BODY Z':v[2],'E:SIMULATION TIME':1.})
+        S={k:float(v[0]) for k in('A:ELECTRICAL MASTER BATTERY:1','A:LIGHT NAV','A:LIGHT TAXI','A:GENERAL ENG COMBUSTION:1','L:BUS_Hazard')};S.update({'L:BUS_Selector':float(v[1]),'A:VELOCITY BODY Z':v[2],'E:SIMULATION TIME':1.})
         try:
           k=max(len(run(tok(mouse(c.text,ev,.3)),S)) for ev in EVENTS) if tag.startswith('CALLBACK') else len(run(tok(c.text),S))
           if k!=want: raise Err(f'leaves {k} values')
