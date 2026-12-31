@@ -165,7 +165,8 @@ def lens(name,var,x,y,z,r,rgb,scale,down=False):
     me.flip_normals()
     if me.polygons[0].normal.z>0: me.flip_normals()
   me.materials.append(mt);o=bpy.data.objects.new(name,me);C['Bus shared'].objects.link(o);kind[name]='int' if down else 'ext'
-for i,(x,y,z) in enumerate(((.619543,4.18102,2.71879),(.069492,4.47553,2.38076))): lens(f'cab_light_glow_{i}','did_cab-light',x,y,z-.004,.03,(240,240,255),3,True)
+for i,(x,y,z) in enumerate(((.619543,4.18102,2.71879),(.069492,4.47553,2.38076))): lens(f'cab_light_glow_{i}','cab_lamp',x,y,z-.004,.03,(240,240,255),3,True)
+for i,(x,y,z) in enumerate(((-.96748,4.41794,2.46068),(-.96748,3.76061,2.46068),(-.593611,3.39055,2.57697))): lens(f'door_light_glow_{i}','door_lamp',x,y,z-.004,.03,(240,240,255),3,True)
 for side,sg in(('left',-1),('right',1)):
   lens('ext_lights_front_dipped_'+side,'front_dipped',sg*1.0754,5.194,.984,.043,(224,251,255),5)
   lens('ext_lights_front_side_'+side,'front_side',sg*1.0754,5.1935,.984,.043,(239,199,140),1)
@@ -191,6 +192,16 @@ for o in D:
   if o.type=='MESH':
     n=re.sub(r'[^A-Za-z0-9_]','_',o.name)
     if n!=o.name: kd=kind[o.name];o.name=n;kind[o.name]=kd
+# ---- MSFS applies a glow to every material on a node, lit or not, so faces that light up get a node of their own
+import bmesh
+for o in [o for o in D if o.type=='MESH']:
+  lit={i for i,m in enumerate(o.data.materials) if m and m.msfs_emissive_texture};use={f.material_index for f in o.data.polygons}
+  if not use&lit or not use-lit: continue
+  q=o.copy();q.data=o.data.copy();q.name=o.name+'_lit';o.data=o.data.copy();kind[q.name]=kind[o.name]
+  for c in o.users_collection: c.objects.link(q)
+  for x,keep in((q,True),(o,False)):
+    b=bmesh.new();b.from_mesh(x.data);bmesh.ops.delete(b,geom=[f for f in b.faces if (f.material_index in lit)!=keep],context='FACES');b.to_mesh(x.data);b.free()
+  stat['split lit faces']+=1
 # ---- which lamps each node carries, used to write the light behaviours
 info={}
 for o in D:
@@ -208,7 +219,7 @@ def anc(o):
 def export(fn,sel,ratio=1,mn=0):
   bpy.ops.object.select_all(action='DESELECT');mods=[];n=0
   for o in sel:
-    if ratio<1 and len(o.data.polygons)<mn and not o.name.startswith('dest_'): continue
+    if ratio<1 and len(o.data.polygons)<mn and not o.name.startswith('dest_') and not o.name.endswith('_lit'): continue
     o.select_set(True)
     for a in anc(o): a.select_set(True)
     if ratio<1 and len(o.data.polygons)>150: q=o.modifiers.new('lod','DECIMATE');q.ratio=ratio;mods.append((o,q))

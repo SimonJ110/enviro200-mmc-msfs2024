@@ -176,7 +176,7 @@ DRL=lambda s:f'{IGN} {BAT} and (L:BUS_Hazard, bool) (L:BUS_Signal, number) {s} =
 LAMP={'lights_stand':f'{NAV} {BAT} and','lights_rueck':f'{NAV} {BAT} and','lights_abbl':f'(L:BUS_LightMode, number) 2 == {BAT} and','lights_fern':f'(A:LIGHT LANDING, bool) {BAT} and',
  'lights_blinker_l':SIG(1),'lights_blinker_r':SIG(2),'lights_warnblinkgeber':f'(L:BUS_Hazard, bool) {BLINK} and {BAT} and',
  'lights_brems':f'(A:BRAKE LEFT POSITION, position) (A:BRAKE RIGHT POSITION, position) max 0.05 > {BAT} and','lights_rueckfahr':f'(L:BUS_Selector, number) 2 == {BAT} and',
- 'DRL_l_full':DRL(1),'DRL_r_full':DRL(2),'front_dipped':f'(L:BUS_LightMode, number) 2 == {BAT} and','front_main':f'(A:LIGHT LANDING, bool) {BAT} and','front_side':f'(L:BUS_LightMode, number) 1 == {BAT} and','front_marker':f'{NAV} {BAT} and','lights_beleuchtung_unterdeck':f'(L:BUS_LightLower, bool) {BAT} and','lights_beleuchtung_oberdeck':f'(L:BUS_LightLower, bool) {BAT} and','did_cab-light':f'(L:BUS_LightCab, bool) {BAT} and',
+ 'DRL_l_full':DRL(1),'DRL_r_full':DRL(2),'front_dipped':f'(L:BUS_LightMode, number) 2 == {BAT} and','front_main':f'(A:LIGHT LANDING, bool) {BAT} and','front_side':f'(L:BUS_LightMode, number) 1 == {BAT} and','front_marker':f'{NAV} {BAT} and','lights_beleuchtung_unterdeck':f'(L:BUS_LightLower, bool) {BAT} and','lights_beleuchtung_oberdeck':f'(L:BUS_LightLower, bool) {BAT} and','did_cab-light':f'(L:BUS_LightCab, bool) {BAT} and','cab_lamp':f'(L:BUS_LightCab, bool) (L:BUS_DoorLight, bool) or {BAT} and','door_lamp':f'(L:BUS_DoorLight, bool) {BAT} and',
  'did_saloon-lights-1':f'(L:BUS_LightLower, bool) {BAT} and','did_saloon-lights-2':'0','elec_busbar_main_sw':BAT,'did_engine-on':f'{IGN} {BAT} and',
  'cockpit_light_feststellbremse':f'(A:BRAKE PARKING POSITION, bool) {BAT} and','cockpit_light_batterie':f'{IGN} ! {BAT} and',
  'cockpit_tuertaster1':f'(L:BUS_DoorPos, number) 50 > {BAT} and','cockpit_tuertaster2':f'(L:BUS_DoorPos, number) 50 > {BAT} and','':f'{BAT} 0.6 *'}
@@ -219,7 +219,7 @@ CONTROLS='''\t\t<Component ID="BUS_Controls">
 				<UPDATE_ONCE>True</UPDATE_ONCE>
 				<UPDATE_CODE>
 					0 (&gt;L:BUS_DoorTarget, bool) 0 (&gt;L:BUS_DoorPos, number) 0 (&gt;L:BUS_Hazard, bool) 0 (&gt;L:BUS_Signal, number) 0 (&gt;L:BUS_Destination, number)
-					0 (&gt;L:BUS_LightMode, number) 0 (&gt;L:BUS_LastBeam, bool) 0 (&gt;L:BUS_LastTaxi, bool) 0 (&gt;L:BUS_LightCab, bool) 0 (&gt;L:BUS_LightLower, bool)
+					0 (&gt;L:BUS_LightMode, number) 0 (&gt;L:BUS_LastBeam, bool) 0 (&gt;L:BUS_LastTaxi, bool) 0 (&gt;L:BUS_DoorLightT, number) 0 (&gt;L:BUS_DoorLight, bool) 0 (&gt;L:BUS_LightCab, bool) 0 (&gt;L:BUS_LightLower, bool)
 					0 (&gt;L:BUS_SweepT, number) 0 (&gt;L:BUS_Sweep, number) (A:ELECTRICAL MASTER BATTERY, bool) (&gt;L:BUS_LastBattery, bool)
 					(A:FLAPS HANDLE INDEX, number) (&gt;L:BUS_LastFlaps, number)
 					(A:SPOILERS HANDLE POSITION, percent) 50 &gt; (&gt;L:BUS_LastSpoiler, bool)
@@ -232,6 +232,8 @@ CONTROLS='''\t\t<Component ID="BUS_Controls">
 					(A:ELECTRICAL MASTER BATTERY, bool) (L:BUS_LastBattery, bool) ! and if{ 2.4 (&gt;L:BUS_SweepT, number) }
 					(A:ELECTRICAL MASTER BATTERY, bool) (&gt;L:BUS_LastBattery, bool)
 					1 (L:BUS_SweepT, number) 1.2 - abs 1.2 / - 0 max 100 * (&gt;L:BUS_Sweep, number)
+					(L:BUS_DoorPos, number) 0 &gt; if{ 2 (&gt;L:BUS_DoorLightT, number) } els{ (L:BUS_DoorLightT, number) 0.0333 - 0 max (&gt;L:BUS_DoorLightT, number) }
+					(L:BUS_DoorLightT, number) 0 &gt; (L:BUS_LightMode, number) 0 &gt; and (&gt;L:BUS_DoorLight, bool)
 					(L:BUS_LightMode, number) 2 == (L:BUS_LastBeam, bool) == ! if{
 						(L:BUS_LightMode, number) 2 == (&gt;L:BUS_LastBeam, bool)
 						100 1 (&gt;K:2:LIGHT_POTENTIOMETER_SET)

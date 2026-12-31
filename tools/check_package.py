@@ -108,5 +108,12 @@ sy=open(C+'/config/systems.cfg').read();T={'3':'NAV','5':'LANDING','6':'TAXI'}
 for t,i in re.findall(r'(?m)^lightdef\.\d+ = Type:(\d+)#Index:(\d+)',sy):
   c=[int(q or 1) for q in re.findall(rf'(?m)^circuit\.\d+ *= *Type:CIRCUIT_LIGHT_{T[t]}(?::(\d+))?\b',sy)]
   if int(i) not in c: bad.append(('light has no circuit',T[t],i,c))
+# ---- a node with a glow script must hold only glowing materials: MSFS lights up everything on it
+for x in('BUS_E200MMC','BUS_E200MMC_INT'):
+  X=open(f'{C}/model/{x}.xml').read();lit={m_.group(1) for m_ in re.finditer(r'<Component ID="[^"]*" Node="([^"]+)">(.*?)</Component>',X,re.S) if 'Emissive_Code' in m_.group(2)}
+  for f in sorted(os.listdir(C+'/model')):
+    if re.fullmatch(x+r'_LOD\d\.gltf',f):
+      g=json.load(open(C+'/model/'+f))
+      bad+=[('whole part would glow',f,q['name']) for q in g['nodes'] if 'mesh' in q and q['name'] in lit and any('emissiveTexture' not in g['materials'][p['material']] for p in g['meshes'][q['mesh']]['primitives'])]
 print('xml files',n,'scripts run',scripts,'problems',len(bad));[print(' ',b) for b in bad[:30]]
 sys.exit(bool(bad))
