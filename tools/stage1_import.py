@@ -103,14 +103,17 @@ def frame(an,X):
   M=Matrix.Identity(4)
   for a in an:
     if a[0]=='t': M=M@Matrix.Translation(a[1])
-    elif a[0]=='m': M=M@Matrix.Translation((X[12],X[14],X[13]))
+    elif a[0]=='m':   # the mesh's own matrix: position AND tilt. Rows are its axes, with OMSI's y and z swapped for Blender
+      ax=[Vector((X[k],X[k+2],X[k+1])).normalized() for k in(0,8,4)]
+      R3=Matrix((ax[0],ax[1],ax[2])).transposed()
+      M=M@Matrix.Translation((X[12],X[14],X[13]))@R3.to_4x4()
     elif a[0][0]=='r' : M=M@Matrix.Rotation(-math.radians(a[1]),4,a[0][1].upper())   # OMSI angles are left-handed
   return M
 NAME={'door_0':'door_front','door_1':'door_rear','Wheel_Rotation_0_L':'wheel_front_left','Wheel_Rotation_0_R':'wheel_front_right','Wheel_Rotation_1_L':'wheel_rear_left','Wheel_Rotation_1_R':'wheel_rear_right','Axle_Steering_0_L':'steering_left','Axle_Steering_0_R':'steering_right','door_rampe_1_anim':'wheelchair_ramp','wiperpos_left':'wiper_left','wiperpos_right':'wiper_right'}
 rig={}
 def bone(chain,X):   # chain is innermost-first
   if not chain: return None
-  key=repr([(a,(tuple(round(v,4) for v in (X[12],X[13],X[14])) if any(s[0]=='m' for s in a) else 0)) for a in chain])
+  key=repr([(a,(tuple(round(v,4) for v in X) if any(s[0]=='m' for s in a) else 0)) for a in chain])
   if key in rig: return rig[key]
   par=bone(chain[1:],X);an=chain[0];act=next((a for a in an if a[0].startswith('anim')),None)
   F=FLIP@frame(an,X)

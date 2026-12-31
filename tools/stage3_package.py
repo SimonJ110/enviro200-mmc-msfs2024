@@ -145,7 +145,7 @@ LAMP={'lights_stand':f'{NAV} {BAT} and','lights_rueck':f'{NAV} {BAT} and','light
  'did_saloon-lights-1':f'(A:LIGHT CABIN, bool) {BAT} and','did_saloon-lights-2':f'(A:LIGHT CABIN, bool) {BAT} and','elec_busbar_main_sw':BAT,'did_engine-on':f'{IGN} {BAT} and',
  'cockpit_light_feststellbremse':f'(A:BRAKE PARKING POSITION, bool) {BAT} and','cockpit_light_batterie':f'{IGN} ! {BAT} and',
  'cockpit_tuertaster1':f'(L:BUS_DoorPos, number) 50 > {BAT} and','cockpit_tuertaster2':f'(L:BUS_DoorPos, number) 50 > {BAT} and','':f'{BAT} 0.6 *'}
-SPECIAL={'gear_selector_d':f'(L:BUS_Selector, number) 1 == 0.9 * 0.1 + {BAT} *','gear_selector_n':f'(L:BUS_Selector, number) 0 == 0.9 * 0.1 + {BAT} *','gear_selector_r':f'(L:BUS_Selector, number) 2 == 0.9 * 0.1 + {BAT} *',
+SPECIAL={'dashboard_display':'0','gear_selector_d':f'(L:BUS_Selector, number) 1 == 0.9 * 0.1 + {BAT} *','gear_selector_n':f'(L:BUS_Selector, number) 0 == 0.9 * 0.1 + {BAT} *','gear_selector_r':f'(L:BUS_Selector, number) 2 == 0.9 * 0.1 + {BAT} *',
  'dashboard_door_open_display':f'(L:BUS_DoorPos, number) 2 > {BAT} and'}
 n=len(DESTINATIONS)
 CLICK={'gear_selector_d':('1 (>L:BUS_Selector, number)','Gearbox: Drive'),'gear_selector_n':('0 (>L:BUS_Selector, number)','Gearbox: Neutral'),'gear_selector_r':('2 (>L:BUS_Selector, number)','Gearbox: Reverse'),

@@ -112,6 +112,7 @@ for m in sorted(used,key=lambda m:m.name):
   setp(m,base_color_factor=(1,1,1,1) if t else col,roughness_factor=.05 if glass else ro,metallic_factor=mt,alpha_mode='BLEND' if al and (blend or glass) else 'MASK' if al else 'OPAQUE')
   if m.name.startswith('mmc200_115_windows'): setp(m,draw_order_offset=1); stat['glass upper layer']+=1   # repaint layer always drawn over the base glass
   if m.name.startswith('stickers') : setp(m,draw_order_offset=2)
+  if m.name.startswith('dashboard_display') and 'symbols' not in m.name: setp(m,base_color_factor=(.01,.01,.012,1),roughness_factor=.2)   # OMSI draws this screen by script; show it switched off
   if ec: setp(m,emissive_texture=tex(ec),emissive_factor=(1,1,1),emissive_scale=1);stat['emissive']+=1
   stat[m.msfs_alpha_mode]+=1
 # ---- dashboard dials (angles from the OMSI cockpit file: 243 degrees at 129 km/h and at 3000 rpm)
