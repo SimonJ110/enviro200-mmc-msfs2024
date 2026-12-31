@@ -91,7 +91,8 @@ ch.update({'max_gross_weight':f'{12960*lb:.0f}','empty_weight':f'{m*lb:.0f}','re
 s=re.sub(r'(?m)^(station_load|point)\.\d+[ \t]*=.*\n','',s);s=re.sub(r'(?m)^flaps-position\.\d+[ \t]*=.*\n?','',s)
 s=edit(s,ch)
 # contact points: class,lon,lat,vert, damage(0=never), brake, radius, steer, static comp, max/static, damping, ext, retr, sound, limits
-r=.419*FT;sc=.25;wv=f'{-RISE*FT-sc:.3f}';fz,rz=2.762766*FT,-3.705169*FT;fx,rx=1.084*FT,.941*FT
+r=.419*FT;sc=.2;LOAD=.66;wv=f'{-RISE*FT-sc*LOAD:.3f}';  # springs are sized for the full weight, so an empty bus only squashes them about 66%
+fz,rz=2.762766*FT,-3.705169*FT;fx,rx=1.084*FT,.941*FT
 pts=[('Wheel_FL',f'1, {fz:.3f}, {-fx:.3f}, {wv}, 3000, 1, {r:.3f}, 40, {sc}, 2.5, 0.7, 3, 3, 2, 0, 0'),('Wheel_FR',f'1, {fz:.3f}, {fx:.3f}, {wv}, 3000, 2, {r:.3f}, 40, {sc}, 2.5, 0.7, 3, 3, 3, 0, 0'),
      ('Wheel_RL',f'1, {rz:.3f}, {-rx:.3f}, {wv}, 3000, 1, {r:.3f}, 0, {sc}, 2.5, 0.7, 3, 3, 2, 0, 0'),('Wheel_RR',f'1, {rz:.3f}, {rx:.3f}, {wv}, 3000, 2, {r:.3f}, 0, {sc}, 2.5, 0.7, 3, 3, 3, 0, 0')]
 for h,nm in((1.0,'Low'),(9.6,'Roof')):
@@ -107,7 +108,7 @@ defs=[(5,1,-.95,.80,4),(5,1,.95,.80,4),(6,2,-.95,.80,9),(6,2,.95,.80,9)]
 s=edit(s,{'autopilot_available':'0','type':'0'},[('LIGHTS',[f'lightdef.{i} = Type:{t}#Index:{ix}#LocalPosition:{z:.2f},{x*FT:.2f},{(y-RISE)*FT:.2f}#LocalRotation:{rot},0,0#EffectFile:LIGHT_ASOBO_Landing#PotentiometerIndex:1' for i,(t,ix,x,y,rot) in enumerate(defs)])])
 w(C+'/config/systems.cfg',s)
 # cameras: driver's eye from the OMSI bus; outside views moved clear of the body
-s=rd('cameras');s=edit(s,{'eyepoint':f'{(3.90-.05)*FT:.2f}, {(.699-.05)*FT:.2f}, {(1.90-.22-RISE)*FT:.2f}'})
+s=rd('cameras');s=edit(s,{},[('VIEWS',['external_camera_distance = 55 ; feet'])]);s=edit(s,{'eyepoint':f'{(3.90-.05)*FT:.2f}, {(.699-.05)*FT:.2f}, {(1.90-.22-RISE)*FT:.2f}'})
 MOVE={'CoPilot':'-0.95, 0.22, 0.05','FixedOnPlane_Tail':'0, 3.6, -9','FixedOnPlane_Left_Wing':'-2.6, 1.8, 1','FixedOnPlane_Right_Wing':'2.6, 1.8, 1','FixedOnPlane_Belly':'-2.2, 0.6, 5','FixedOnPlane_Flaps':'-2.4, 2.4, -6','FixedOnPlane_Ailerons':'2.4, 2.4, -6','FixedOnPlane_Elevator':'0, 3.4, 5','FixedOnPlane_Rudder':'2.2, 1.2, -7','FixedOnPlane_LandingGear':'-2.2, 0.7, 4.2','FixedOnPlane_Propeller':'0, 1.6, 7.5'}
 for t,xyz in MOVE.items():
   if t!='CoPilot': a_,b_,c_=map(float,xyz.split(','));xyz=f'{a_}, {b_-RISE:.2f}, {c_}'
@@ -204,13 +205,14 @@ CONTROLS='''\t\t<Component ID="BUS_Controls">
 '''
 STEER='(A:RUDDER POSITION, position) 50 * 50 +';DOOR='(L:BUS_DoorPos, number)'
 drv=open(paths.DRIVETRAIN,encoding='utf-8').read()
+# Must be <Behaviors>. <ModelBehaviors> is for template files, and MSFS silently ignores it here.
 def model(guid,lods,body): return f'''<?xml version="1.0" encoding="utf-8"?>
 <ModelInfo guid="{{{guid}}}" version="1.1">
 	<LODS>
 '''+''.join(f'\t\t<LOD minSize="{m_}" ModelFile="{f}"/>\n' for f,m_ in lods)+f'''	</LODS>
-	<ModelBehaviors>
+	<Behaviors>
 		<Include ModelBehaviorFile="Asobo\\Generic.xml"/>
-{body}	</ModelBehaviors>
+{body}	</Behaviors>
 </ModelInfo>
 '''
 G=lambda n_:str(uuid.uuid5(uuid.NAMESPACE_URL,'enviro200mmc-'+n_))

@@ -48,6 +48,7 @@ scripts=0
 for x in('BUS_E200MMC.xml','BUS_E200MMC_INT.xml'):
   r=ET.parse(C+'/model/'+x).getroot();g=json.load(open(C+'/model/'+r.find('LODS/LOD').get('ModelFile')))
   N={q.get('name') for q in g['nodes']};A={a['name'] for a in g['animations']};used=set()
+  if r.find('Behaviors') is None or r.find('ModelBehaviors') is not None: bad.append((x,'control code is in the wrong section'))
   for l in r.iter('LOD'):
     if not os.path.exists(C+'/model/'+l.get('ModelFile')): bad.append(('missing',l.get('ModelFile')))
   for c in r.iter('Component'):
@@ -91,8 +92,8 @@ def low(f,pat):
 fm=open(C+'/config/flight_model.cfg').read();pt=[[float(v) for v in l.split('Properties:')[1].split(',')] for l in re.findall(r'(?m)^point\.[0-3] .*$',fm)]
 hub=low('BUS_E200MMC_LOD0.gltf','wheel_');cg=float(re.search(r'static_cg_height = ([\d.]+)',fm).group(1))*.3048
 for q in pt:
-  g_=(q[3]+q[8])*.3048
+  g_=(q[3]+q[8]*.66)*.3048
   if abs(hub-.423-g_)>.01 or abs(g_+cg)>.01: bad.append(('ground height',round(hub-.423,3),round(g_,3),round(-cg,3)))
-print('road level: tyres',round(hub-.423,3),'wheels',round((pt[0][3]+pt[0][8])*.3048,3),'spawn',round(-cg,3))
+print('road level: tyres',round(hub-.423,3),'wheels',round((pt[0][3]+pt[0][8]*.66)*.3048,3),'spawn',round(-cg,3))
 print('xml files',n,'scripts run',scripts,'problems',len(bad));[print(' ',b) for b in bad[:30]]
 sys.exit(bool(bad))
