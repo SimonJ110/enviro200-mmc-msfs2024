@@ -207,3 +207,18 @@ tick(S,3);event(S,'HIT_bells','LeftSingle');tick(S,.1);assert lit(S)==(False,)*5
 S['L:BUS_DoorTarget']=0.;tick(S,4);assert lit(S)==(False,)*5
 event(S,'HIT_bell_chair','LeftSingle');assert heard(S,'BellChair',1)==1 and lit(S)==(True,True,False,False,True);event(S,'HIT_bells','LeftSingle');tick(S,4);assert lit(S)==(True,True,True,False,True);print('wheelchair bell: its own sound and symbol, both can be lit together')
 S['A:ELECTRICAL MASTER BATTERY:1']=0.;tick(S,.1);assert lit(S)==(False,)*5;event(S,'HIT_bells','LeftSingle');assert heard(S,'Bell',1)==0;print('master switch off: dark and silent')
+# ---- doorway barrier, from the exported model: shut it closes the doorway, open it is inside the side wall and leaves the full width clear
+import json,struct
+g=json.load(open(C+'/model/BUS_E200MMC_LOD0.gltf'));bf=open(C+'/model/'+g['buffers'][0]['uri'],'rb').read();ix={n.get('name'):i for i,n in enumerate(g['nodes'])}
+def data(i):
+  A=g['accessors'][i];b=g['bufferViews'][A['bufferView']];n={'SCALAR':1,'VEC3':3,'VEC4':4}[A['type']];assert A['componentType']==5126;return [struct.unpack_from('<%df'%n,bf,b.get('byteOffset',0)+A.get('byteOffset',0)+k*b.get('byteStride',4*n)) for k in range(A['count'])]
+def span(name):   # lengthways, forward positive, at rest
+  A=g['accessors'][g['meshes'][g['nodes'][ix[name]]['mesh']]['primitives'][0]['attributes']['POSITION']];o_=0;k=ix[name]
+  while k is not None: o_+=g['nodes'][k].get('translation',[0,0,0])[2];k=next((i for i,n in enumerate(g['nodes']) if k in n.get('children',[])),None)
+  return A['min'][2]+o_,A['max'][2]+o_
+an=next(a for a in g['animations'] if a['name']=='doorway_barrier');ch=an['channels'];assert len(ch)==1 and g['nodes'][ch[0]['target']['node']]['name']=='piv_doorway_barrier'
+mv=data(an['samplers'][ch[0]['sampler']]['output']);move=mv[-1][2]-mv[0][2];shut=span('COL_doorway');wall=span('COL_left')
+print(f'doorway barrier: shut {shut[0]:.2f} to {shut[1]:.2f} m, slides {move:.2f} m, open {shut[0]+move:.2f} to {shut[1]+move:.2f} m, side wall {wall[0]:.2f} to {wall[1]:.2f} m')
+assert shut[0]<=3.43 and shut[1]>=4.75 and shut[1]+move<=wall[1] and shut[0]+move>=wall[0]
+code=html.unescape(re.search(r'<ANIM_NAME>doorway_barrier</ANIM_NAME>\s*<ANIM_CODE>(.*?)</ANIM_CODE>',ext_,re.S).group(1))
+print('  doors 0/20/40/60/100% open, barrier back',[run(tok(code),{'L:BUS_DoorPos':float(p)})[-1] for p in(0,20,40,60,100)])

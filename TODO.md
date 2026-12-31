@@ -1,7 +1,7 @@
 # Queue
 
 ## Requested
-- [ ] **Avatar:** everything on foot works (floor, seats, walls, cab door, sitting down). Still to do: step out onto the front platform without a seat helper of our own (that crashed the sim), passenger doors solid when shut.
+- [ ] **Avatar:** everything on foot works (floor, seats, walls, cab door, sitting down). Still to do: step out onto the front platform without a seat helper of our own (that crashed the sim). Built, to confirm in the sim: front doors solid when shut.
 - [x] **Kneeling:** confirmed in the sim. Front only, 80 mm, hold the buttons, parking brake on, levels when the brake comes off. Extra: the kneeling symbol on the driver display.
 
 ## Waiting for test results

@@ -312,6 +312,16 @@ for c_ in ha.users_collection: c_.objects.link(hx)
 for m in list(used):
   k={'lights_lights_nebelschluss':14,'lights_lights_blinker_l':4,'lights_lights_blinker_r':4,'lights_lights_brems':3,'lights_lights_rueckfahr':3}.get(m.name)
   if k: setp(m,emissive_scale=k);stat['lamp glass brightness']+=1
+# passenger doors. The open leaves are only .99 m apart, too narrow for the avatar, so they cannot be solid themselves. This barrier fills the
+# doorway while they are shut and slides back into the solid side wall behind it as they open. Sideways, so it can never press anyone into the floor
+DOORWAY=(-5.0,-3.38)
+box('COL_doorway',(1.2,1.26),DOORWAY,(.2,2.7),SOLID,'ext');pv=bpy.data.objects.new('piv_doorway_barrier',None);C['Bus shared'].objects.link(pv);D['COL_doorway'].parent=pv
+rt=bpy.data.objects.new('rest_doorway_barrier',None);C['Bus shared'].objects.link(rt);pv.parent=rt   # fixed parent: stage 3 lowers only the outermost parts
+for fr,y_ in((0,0),(100,DOORWAY[1]-DOORWAY[0]+.02)): pv.location=(0,y_,0);pv.keyframe_insert('location',frame=fr)
+act=pv.animation_data.action
+for fc in act.layers[0].strips[0].channelbags[0].fcurves:
+  for k in fc.keyframe_points: k.interpolation='LINEAR'
+t=pv.animation_data.nla_tracks.new();t.name='doorway_barrier';t.strips.new('doorway_barrier',0,act);pv.animation_data.action=None;pv.location=(0,0,0)
 # ---- suspension: wheels move with the spring compression MSFS reports (0-100% of travel)
 import suspension as SU
 for var,an_ in(('Axle_Suspension_0_L','susp_front_left'),('Axle_Suspension_0_R','susp_front_right'),('Axle_Suspension_1_L','susp_rear_left'),('Axle_Suspension_1_R','susp_rear_right')):
