@@ -122,13 +122,23 @@ w(C+'/navigation_graph/navigation_graph_cargo.cfg',NAV_GRAPH)
 s=rd('systems');s=re.sub(r'(?m)^lightdef\.\d+[ \t]*=.*\n','',s)
 # Index 1 for both: there is one landing circuit (main beam) and one taxi circuit (dipped). Each sits 1 cm in front of its lens, so the flare
 # lines up with the glass. type, circuit, right, height, forward (m), degrees down
-# Inside: real light sources pointing down, 3 cm below OMSI's lamps. circuit (1 cab, 2 entrance, 3 saloon), right, height, forward
+# Inside: real light sources 3 cm below OMSI's lamps. MSFS ignored cabin-type lights here, so these borrow three outside
+# light types the bus has no use for (recognition, wing, logo). lamp group, right, height, forward
+GROUPS={1:(7,'RECOGNITION','BUS_light_cab',60,4),2:(8,'WING','BUS_light_entrance',80,4),3:(9,'LOGO','BUS_light_saloon',150,6)}   # type, circuit, effect file, candela, range (m)
 INSIDE=[(1,.6195,2.689,4.181),(1,.0695,2.351,4.4755),(2,-.9675,2.431,4.418),(2,-.9675,2.431,3.7606),(2,-.5936,2.547,3.3906)]+[(3,0,2.78,z) for z in(2,0,-2,-4)]
 defs=[(5,1,-.853,.8245,5.246,2),(5,1,.853,.8245,5.246,2),(6,1,-1.0754,.984,5.204,5),(6,1,1.0754,.984,5.204,5)]
 s=edit(s,{'autopilot_available':'0','type':'0'},[('LIGHTS',[f'lightdef.{i} = Type:{t}#Index:{ix}#LocalPosition:{z*FT:.3f},{x*FT:.3f},{(y-RISE)*FT:.3f}#LocalRotation:{rot},0,0#EffectFile:LIGHT_ASOBO_Landing#PotentiometerIndex:1' for i,(t,ix,x,y,z,rot) in enumerate(defs)]
- +[f'lightdef.{i} = Type:10#Index:{ix}#LocalPosition:{z*FT:.3f},{x*FT:.3f},{(y-RISE)*FT:.3f}#LocalRotation:90,0,0#EffectFile:LIGHT_ASOBO_Spot_Large#PotentiometerIndex:1' for i,(ix,x,y,z) in enumerate(INSIDE,len(defs))]),
- ('ELECTRICAL',['circuit.40 = Type:CIRCUIT_LIGHT_CABIN:3#Connections:bus.1#Power:30, 40, 20.0#Name:Cabin_Light_Saloon'])])
+ +[f'lightdef.{i} = Type:{GROUPS[ix][0]}#Index:1#LocalPosition:{z*FT:.3f},{x*FT:.3f},{(y-RISE)*FT:.3f}#LocalRotation:0,0,0#EffectFile:{GROUPS[ix][2]}#PotentiometerIndex:1' for i,(ix,x,y,z) in enumerate(INSIDE,len(defs))])])
 w(C+'/config/systems.cfg',s)
+def light_fx(cd,reach,rgb=(255,244,229)):
+  pair=lambda *names:''.join(f'{n}=0.0, 0.0\n' for n in names);xyz=lambda *t:[f'{a} {b}' for b in t for a in 'XYZ']
+  c=', '.join(map(str,rgb))
+  return ('[Library Effect]\nLifetime=5\nVersion=2.0\nRadius=-1\nPriority=0\n\n[Properties]\n\n[Emitter.0]\nLifetime=0.5, 0.5\nBounce=0.0\nLight=1\nNo Interpolate=1\nRate=1.0, 1.0\n'
+    +pair('Delay','Drag',*xyz('Emitter Velocity','Particle Velocity','Rotation','Offset'))
+    +'\n[Particle.0]\nType=19\nStatic=1\nFace=1, 1, 1\nX Scale=0.1, 0.1\nY Scale=0.1, 0.1\n'+pair('Lifetime','Z Scale','Drag','Color Rate','Fade In','Fade Out','Rotation',*xyz('Scale Rate','Offset'))
+    +f'\n[ParticleAttributes.0]\nBlend Mode=2\nBounce=0.0\nColor Start={c}, 1\nColor End={c}, 1\nJitter Distance=0.0\nJitter Time=0.0\nuv1=0.0, 0.0\nuv2=1.0, 1.0\n'
+    +f'\n[LightAttributes.0]\nType=omni\nSize=0.1\nRange={reach}\nIntensity={cd}\nSoftness=1.0\nVolumetric=0\nChannelInterior=1\nChannelExterior=1\nForceFlare=0\n')
+for _,_,fx,cd,reach in GROUPS.values(): w(f'{C}/effects/{fx}.fx',light_fx(cd,reach))
 # cameras: driver's eye from the OMSI bus; outside views moved clear of the body
 s=rd('cameras');s=edit(s,{},[('VIEWS',['external_camera_distance = 55 ; feet'])]);s=edit(s,{'eyepoint':f'{(3.90-.05)*FT:.2f}, {(.699-.05)*FT:.2f}, {(1.90-.22-RISE)*FT:.2f}'})
 MOVE={'CoPilot':'-0.95, 0.22, 0.05','FixedOnPlane_Tail':'0, 3.6, -9','FixedOnPlane_Left_Wing':'-2.6, 1.8, 1','FixedOnPlane_Right_Wing':'2.6, 1.8, 1','FixedOnPlane_Belly':'-2.2, 0.6, 5','FixedOnPlane_Flaps':'-2.4, 2.4, -6','FixedOnPlane_Ailerons':'2.4, 2.4, -6','FixedOnPlane_Elevator':'0, 3.4, 5','FixedOnPlane_Rudder':'2.2, 1.2, -7','FixedOnPlane_LandingGear':'-2.2, 0.7, 4.2','FixedOnPlane_Propeller':'0, 1.6, 7.5'}
@@ -275,8 +285,7 @@ CONTROLS='''\t\t<Component ID="BUS_Controls">
 CONTROLS=CONTROLS.replace('@INSIDE@',''.join(f'''\t\t\t\t\t{code} (L:BUS_LastInside{i}, number) == ! if{{
 						{code} (&gt;L:BUS_LastInside{i}, number)
 						100 1 (&gt;K:2:LIGHT_POTENTIOMETER_SET)
-						100 {i} (&gt;K:2:CABIN_LIGHTS_POWER_SETTING_SET)
-						{i} (L:BUS_LastInside{i}, number) (&gt;K:2:CABIN_LIGHTS_SET)
+						1 (L:BUS_LastInside{i}, number) (&gt;K:2:{GROUPS[i][1]}_LIGHTS_SET)
 					}}
 ''' for i,code in((1,'(L:BUS_LightCab, bool) (L:BUS_DoorLight, bool) or'),(2,'(L:BUS_DoorLight, bool)'),(3,'(L:BUS_LightLower, bool)'))))
 STEER='(A:RUDDER POSITION, position) 50 * 50 +';DOOR='(L:BUS_DoorPos, number)'
