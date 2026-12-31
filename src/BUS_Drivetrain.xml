@@ -1,4 +1,5 @@
-<!-- Enviro200 MMC 11.5m drivetrain: Cummins ISB 180hp + Voith DIWA.6 4-speed. DRAFT, not yet run in MSFS.
+<!-- Uses the bus's real weight, so passengers slow it down.
+     Enviro200 MMC 11.5m drivetrain: Cummins ISB 180hp + Voith DIWA.6 4-speed. DRAFT, not yet run in MSFS.
      Figures come from the bus's OMSI engine and gearbox files, except those marked TUNE.
      The idea of driving the vehicle by adjusting VELOCITY BODY Z comes from WombiiActual's fire truck;
      the logic below was written for this bus.
@@ -79,12 +80,12 @@
       (L:BUS_Selector, number) 0 == ! (A:GENERAL ENG COMBUSTION:1, bool) and (A:BRAKE PARKING POSITION, bool) ! and (A:SIM ON GROUND, bool) and (L:BUS_v, number) abs 40 &lt; and (L:BUS_dt, number) 0 &gt; and if{
         (L:BUS_Selector, number) 1 == if{
           (L:BUS_v, number) 23.6 &lt; (L:BUS_Force, number) 0 &lt; or if{
-            (L:BUS_v, number) (L:BUS_Force, number) 8301 / (L:BUS_dt, number) * + (&gt;A:VELOCITY BODY Z, meters per second)
+            (L:BUS_v, number) (L:BUS_Force, number) (A:TOTAL WEIGHT, kilograms) 8000 max / (L:BUS_dt, number) * + (&gt;A:VELOCITY BODY Z, meters per second)
           }
         }
         (L:BUS_Selector, number) 2 == if{
           (L:BUS_v, number) -4 &gt; (L:BUS_Force, number) 0 &lt; or if{
-            (L:BUS_v, number) (L:BUS_Force, number) 8301 / (L:BUS_dt, number) * - (&gt;A:VELOCITY BODY Z, meters per second)
+            (L:BUS_v, number) (L:BUS_Force, number) (A:TOTAL WEIGHT, kilograms) 8000 max / (L:BUS_dt, number) * - (&gt;A:VELOCITY BODY Z, meters per second)
           }
         }
       }

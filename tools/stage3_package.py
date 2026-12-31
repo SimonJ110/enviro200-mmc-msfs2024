@@ -77,14 +77,14 @@ for n in('ai','gameplay','cockpit'): w(f'{C}/config/{n}.cfg',rd(n))
 w(C+'/config/engines.cfg',edit(rd('engines'),{'Engine.0':f'{-4.6*FT:.2f}, 0, {(.9-RISE)*FT:.2f}','thrust_scalar':'0.01','fuel_air_auto_mixture':'1'}))
 # flight model
 s=rd('flight_model');lb=2.20462;slug=.737562
-m=8301;L_,W_,H_=11.57,2.5,2.86
+m=SU.EMPTY_KG;L_,W_,H_=11.57,2.5,2.86
 # Aerodynamics stay as in the sample: at bus speeds and weight they are negligible, and zeroed coefficients upset the sim.
 # Stall speeds must stay HIGH: MSFS scales lift from them, so a low value makes the bus take off.
 ch={}
-ch.update({'max_gross_weight':f'{12960*lb:.0f}','empty_weight':f'{m*lb:.0f}','reference_datum_position':'0, 0, 0',
+ch.update({'max_gross_weight':f'{SU.GROSS_KG*lb:.0f}','empty_weight':f'{m*lb:.0f}','reference_datum_position':'0, 0, 0',
  'empty_weight_CG_position':f'{(-3.705169+.4*6.467935)*FT:.2f}, 0, 0',
  'empty_weight_pitch_MOI':f'{m*(L_**2+H_**2)/12*slug:.0f}','empty_weight_roll_MOI':f'{m*(W_**2+H_**2)/12*slug:.0f}','empty_weight_yaw_MOI':f'{m*(L_**2+W_**2)/12*slug:.0f}',
- 'max_number_of_stations':'2','static_pitch':'0','static_cg_height':f'{ROAD*FT:.3f}','gear_system_type':'4',
+ 'max_number_of_stations':'5','static_pitch':'0','static_cg_height':f'{ROAD*FT:.3f}','gear_system_type':'4',
  'LeftMain':'-3, -2, -1.5, 29, 0','RightMain':'-3, 2, -1.5, 29, 0',
  'wing_incidence':'0','wing_camber':'0.1','wing_pos_apex_vert':'0','htail_pos_vert':'0','vtail_pos_vert':'0.5','fuselage_center_pos':'-3.6, 0, 0',
  'spoiler_limit':'1','spoiler_extension_time':'0.5','spoiler_handle_available':'1',
@@ -102,7 +102,10 @@ for h,nm in((1.0,'Low'),(9.6,'Roof')):
     for x in(-4,4): pts.append((f'Body_{nm}_{"F" if z>0 else "R"}{"L" if x<0 else "R"}',f'2, {z}, {x}, {h-RISE*FT:.2f}, 3000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0'))
 s=edit(s,{},[('CONTACT_POINTS',['allow_stopped_steering = 1','max_speed_full_steering = 12 ; ft/s','max_speed_decreasing_steering = 70 ; ft/s','min_available_steering_angle_pct = 0.15']+[f'point.{i} = Name:{n}#Properties:{q}' for i,(n,q) in enumerate(pts)])])
 s=s.rstrip()+'\nflaps-position.0 = 0, -1 ; selector N\nflaps-position.1 = 1, -1 ; selector D\nflaps-position.2 = 2, -1 ; selector R\n'
-s=re.sub(r'(?m)^max_number_of_stations.*$',lambda q:q.group(0)+f'\nstation_load.0 = 170, {3.96*FT:.1f}, {.7*FT:.1f}, 1.3, Driver\nstation_load.1 = 0, -4, 0, 0.8, Passengers',s)
+# passengers: empty by default, loaded from the MSFS weight menu. Full load at 68 kg (150 lb) each:
+# front seats 20 = 3000 lb, rear seats 29 = 4350 lb, standing 29 = 4350 lb, wheelchair user and chair = 400 lb
+STATIONS=''.join(f'\nstation_load.{i} = 0, {z}, {x}, {y}, {n}' for i,(z,x,y,n) in enumerate(((2,0,1.2,'Front seats (20)'),(-11,0,1.9,'Rear seats (29)'),(1,0,1.8,'Standing (29)'),(4,-2,.8,'Wheelchair (1)')),1))
+s=re.sub(r'(?m)^max_number_of_stations.*$',lambda q:q.group(0)+f'\nstation_load.0 = 170, {3.96*FT:.1f}, {.7*FT:.1f}, 1.3, Driver'+STATIONS,s)
 w(C+'/config/flight_model.cfg',s)
 # systems: sample electrics, bus headlights
 s=rd('systems');s=re.sub(r'(?m)^lightdef\.\d+[ \t]*=.*\n','',s);z=5.18*FT
