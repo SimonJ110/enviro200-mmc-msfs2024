@@ -42,7 +42,7 @@ for view in('in','out'):
 C=next(os.path.join(d,'common') for d,x,_ in os.walk(paths.WORK+'/Enviro200MMC_Project/PackageSources') if 'common' in x)
 u=[e.text for e in next(c for c in ET.parse(C+'/model/BUS_E200MMC.xml').iter('Component') if c.get('ID')=='BUS_Controls').iter('UPDATE_CODE')]
 for fps in(60,30,12):
-  S={'E:SIMULATION TIME':100.,'A:BRAKE PARKING POSITION':1.,'A:ELECTRICAL MASTER BATTERY':1.};run(tok(u[0]),S);S['L:BUS_RPM']=660.;S['L:BUS_Signal']=1.;S['L:BUS_DoorTarget']=1.
+  S={'E:SIMULATION TIME':100.,'A:BRAKE PARKING POSITION':1.,'A:ELECTRICAL MASTER BATTERY':1.};run(tok(u[0]),S);S['L:BUS_RPM']=660.;S['A:GENERAL ENG COMBUSTION:1']=1.;S['A:GENERAL ENG RPM:1']=660.;S['L:BUS_Signal']=1.;S['L:BUS_DoorTarget']=1.
   opened=None;edges=[];last=0;beeps=[];lb=0;full=None
   for i in range(fps*240):
     S['E:SIMULATION TIME']+=1/fps;assert not run(tok(u[1]),S);now=S['E:SIMULATION TIME']-100
@@ -53,3 +53,8 @@ for fps in(60,30,12):
     lb=b
     if full is None and not S['L:BUS_Compressor']: full=now
   on=[e for e in edges[2::2]];print(f'{fps} fps: doors open in {opened:.2f} s, flash every {(on[-1]-on[0])/(len(on)-1):.3f} s, sound behind lamp by at most {max(min(abs(x-y) for y in edges) for x in beeps[2:]):.3f} s, air full after {full and round(full)} s at idle, tanks {S["L:BUS_Air1"]:.1f} {S["L:BUS_Air2"]:.1f}')
+# ---- the compressor is engine driven: the tanks may never rise with the engine stopped, whatever else says
+for name,comb,rpm in(('engine off',0.,0.),('signal says running but the engine is not turning',1.,0.),('cranking on the starter',0.,250.),('running',1.,660.)):
+  S={'E:SIMULATION TIME':100.,'A:BRAKE PARKING POSITION':1.,'A:ELECTRICAL MASTER BATTERY':1.};run(tok(u[0]),S);S.update({'L:BUS_RPM':660.,'A:GENERAL ENG COMBUSTION:1':comb,'A:GENERAL ENG RPM:1':rpm});a,b=S['L:BUS_Air1'],S['L:BUS_Air2']
+  for i in range(30*60): S['E:SIMULATION TIME']+=1/30;run(tok(u[1]),S)
+  rose=S['L:BUS_Air1']>a or S['L:BUS_Air2']>b;print(f"one minute, {name}: tanks {a:.2f} {b:.2f} -> {S['L:BUS_Air1']:.2f} {S['L:BUS_Air2']:.2f}");assert rose==(name=='running')

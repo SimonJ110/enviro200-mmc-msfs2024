@@ -335,12 +335,13 @@ CONTROLS=CONTROLS.replace('@INSIDE@',''.join(f'''\t\t\t\t\t{code} (L:BUS_LastIns
 					}}
 ''' for i,code in((1,'(L:BUS_LightCab, bool) (L:BUS_DoorLight, bool) or'),(2,'(L:BUS_DoorLight, bool)'),(3,'(L:BUS_LightLower, bool)'))))
 # ------------------------------------------------------------ air system: two tanks, in bar
+# The compressor is driven by the engine, so nothing goes in unless the engine is firing and really turning.
 # Compressor output and tank size are OMSI's: 0.45 g of air per engine turn into 160 litres. The amounts used are estimates.
 AIR_START='''9.2 6.2 (A:GENERAL ENG COMBUSTION:1, bool) ? (>L:BUS_Air1, number) (L:BUS_Air1, number) 0.2 - (>L:BUS_Air2, number) 1 (>L:BUS_Compressor, bool)
 					(A:BRAKE PARKING POSITION, bool) (>L:BUS_AirPark, bool) 0 (>L:BUS_AirBrake, number) 0 (>L:BUS_AirDoor, bool)'''
 AIR='''(L:BUS_Air1, number) 9.5 > (L:BUS_Air2, number) 9.5 > and if{ 0 (>L:BUS_Compressor, bool) }
 					(L:BUS_Air1, number) 8 < (L:BUS_Air2, number) 8 < or if{ 1 (>L:BUS_Compressor, bool) }
-					(L:BUS_Compressor, bool) if{
+					(L:BUS_Compressor, bool) (A:GENERAL ENG COMBUSTION:1, bool) and (A:GENERAL ENG RPM:1, rpm) 100 > and if{
 						(L:BUS_RPM, number) 60 / 0.00236 * (L:BUS_cdt, number) * (>L:BUS_AirIn, number)
 						(L:BUS_Air1, number) (L:BUS_AirIn, number) + 9.6 min (>L:BUS_Air1, number) (L:BUS_Air2, number) (L:BUS_AirIn, number) + 9.6 min (>L:BUS_Air2, number)
 					}
