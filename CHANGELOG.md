@@ -25,6 +25,7 @@ First drivable, walkable version. Tested in MSFS 2024 except where noted.
 - Hanover panel with keypad and live screen for choosing from 38 destinations (not fully confirmed).
 - Cab door, opening window, and front and side sun blinds. The window and blinds can be set to any percentage.
 - Indicator stalk on the mouse wheel, with its own movement and clicks.
+- Horn in the middle of the steering wheel, and wipers with off, intermittent, slow and fast.
 - Cab light, lower saloon lights, hazards, indicators, parking brake lever, and a needle sweep and bulb check at switch-on.
 
 **On foot**
@@ -59,7 +60,7 @@ First drivable, walkable version. Tested in MSFS 2024 except where noted.
 - The avatar needs about 1.1 m of space, so the solid part of each seat is set back from the aisle.
 
 ### Still to do
-- Horn, wipers, wheelchair ramp, stop bells, driver's screen, ticket machine and GSX passengers. See [TODO.md](TODO.md).
+- Wheelchair ramp, stop bells, driver's screen, ticket machine and GSX passengers. See [TODO.md](TODO.md).
 
 ## 23 December 2026
 

@@ -38,8 +38,10 @@
 - [x] Master switch turns everything off, and the compressor only fills the tanks with the engine running
 
 ## Later
-- [ ] More sounds: horn, turbo, brake squeal, wipers, ramp, stop bell
-- [ ] Wiper and wheelchair ramp controls
+- [ ] More sounds: turbo, brake squeal, ramp, stop bell
+- [ ] Horn (middle of the steering wheel) and wipers (bottom of the windscreen), to confirm in the sim
+- [ ] Wheelchair ramp control
+- [ ] Rain cleared from the windscreen by the wipers, and the washer
 - [ ] Driver's screen and ticket machine screen
 - [ ] Next-stop bells, reversing camera
 - [ ] Replace the borrowed spoiler and flap controls, if wanted

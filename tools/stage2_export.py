@@ -256,6 +256,10 @@ box('HIT_door_in',(.95,1.15),(-3.9,-3.5),(2.36,2.41),TARGET,'ext')
 box('HIT_door_in2',(.60,.94),(-3.9,-3.5),(2.36,2.41),TARGET,'ext')
 box('HIT_seat_base',(-.93,-.46),(-4.42,-3.96),(1.1,1.44),TARGET,'ext')
 box('HIT_seat_back',(-.95,-.44),(-3.95,-3.70),(1.3,2.05),TARGET,'ext')
+# cab controls with no lever of their own: the horn in the middle of the steering wheel (it turns with the wheel), and the wipers along the
+# bottom of the windscreen, just above the dash as the driver sees it
+sw_=D['steering_wheel'];box('HIT_horn',(-.03,.02),(-.075,.075),(-.075,.075),TARGET,'int');h_o=D['HIT_horn'];h_o.parent=sw_.parent;h_o.matrix_parent_inverse=sw_.matrix_parent_inverse.copy();h_o.matrix_basis=sw_.matrix_basis.copy()
+box('HIT_wiper',(-1.0,1.02),(-5.115,-5.095),(1.54,1.74),TARGET,'int')
 # these three swing with the cab door. Its own axes: height, along the door, thickness
 def on_door(name,h_,grow,mat):
   c0,c1=[mathutils.Vector(dr.bound_box[i]) for i in(0,6)];lo=[h_[0],c0.y-grow,c0.z-grow];hi=[h_[1],c1.y+grow,c1.z+grow]

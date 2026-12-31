@@ -42,7 +42,7 @@ def run(T,S,st=None):
     elif t=='ln': st.append(math.log(st.pop()))
     elif re.fullmatch(r'-?[\d.]+',t): st.append(float(t))
     else:
-      b=st.pop();a=st.pop();O={'+':lambda:a+b,'-':lambda:a-b,'*':lambda:a*b,'/':lambda:a/b,'%':lambda:a%b,'max':lambda:max(a,b),'min':lambda:min(a,b),'>':lambda:float(a>b),'<':lambda:float(a<b),'==':lambda:float(a==b),'and':lambda:float(bool(a and b)),'or':lambda:float(bool(a or b))}
+      b=st.pop();a=st.pop();O={'+':lambda:a+b,'-':lambda:a-b,'*':lambda:a*b,'/':lambda:a/b,'%':lambda:a%b,'max':lambda:max(a,b),'min':lambda:min(a,b),'>':lambda:float(a>b),'<':lambda:float(a<b),'==':lambda:float(a==b),'>=':lambda:float(a>=b),'<=':lambda:float(a<=b),'and':lambda:float(bool(a and b)),'or':lambda:float(bool(a or b))}
       if t not in O: raise Err('unknown op '+t)
       st.append(O[t]())
     i+=1

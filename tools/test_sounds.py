@@ -122,3 +122,20 @@ B=Bus();B.ev('LeftSingle');a=B.run(9);assert not a[-1];print(f'release never arr
 B=Bus();B.ev('MiddleSingle');assert not any(B.run(1));B.S['L:BUS_LightMode']=2.;assert not any(B.run(1));B.ev('MiddleSingle');a=B.run(1);assert a[-1];B.ev('LeftSingle');B.run(.2);B.ev('LeftRelease');assert B.run(1)[-1];B.ev('MiddleSingle');assert not B.run(1)[-1]
 B.ev('MiddleSingle');B.run(1);B.S['L:BUS_LightMode']=1.;assert not B.run(1)[-1];print('middle click: on and off with dipped beam only, survives a flash, cancelled when the headlights go off')
 B=Bus();B.S['L:BUS_LightMode']=2.;B.run(1);B.S['A:LIGHT LANDING:1']=1.;assert B.run(1)[-1] and B.S['L:BUS_Main'];B.S['A:LIGHT LANDING:1']=0.;assert not B.run(1)[-1];n_=B.sent;B.run(5);assert B.sent==n_;print('landing light key still works it, and nothing is sent while idle')
+# ---- wipers: speeds, one wipe on a click, six seconds between intermittent wipes, always parks, arms keep their order
+WIP=html.unescape(re.search(r'<NODE_ID>HIT_wiper</NODE_ID>.*?<CALLBACKCODE_DEFAULT_IM>(.*?)</CALLBACKCODE_DEFAULT_IM>',x,re.S).group(1))
+def wev(S,e): assert not run(tok(re.sub(r"\(M:Event\) '(\w+)' scmi 0 ==",lambda m:str(int(m.group(1)==e)),WIP)),S)
+def wrun(S,secs):
+  o=[]
+  for _ in range(round(secs*60)): S['E:SIMULATION TIME']+=1/60;assert not run(tok(u[1]),S);o.append((S['L:BUS_WipeRPos'],S['L:BUS_WipeLPos'],S['L:BUS_WipeN'],S['L:BUS_WipeR'],S['L:BUS_WipeL']))
+  return o
+def fresh(): S={'E:SIMULATION TIME':100.,'A:ELECTRICAL MASTER BATTERY:1':1.};run(tok(u[0]),S);wrun(S,1);return S
+count=lambda o:sum(a[2]!=b[2] for a,b in zip(o,o[1:]))
+S=fresh();o=[S['L:BUS_Wiper']]
+for e in('WheelUp',)*4+('WheelDown',)*4: wev(S,e);o.append(S['L:BUS_Wiper'])
+assert o==[0,1,2,3,3,2,1,0,0];S=fresh();wev(S,'LeftSingle');o=wrun(S,8);assert count([(0,0,0)]+o)==1 and max(a[0] for a in o)>99.9 and max(a[1] for a in o)>99.9 and o[-1][:2]==(0,0);one=sum(a[0]>0 for a in o)/60
+for m,n in((1,'intermittent'),(2,'slow'),(3,'fast')):
+  S=fresh();S['L:BUS_Wiper']=float(m);o=wrun(S,61);k=count([(0,0,0)]+o)
+  for r,l in((a[3],a[4]) for a in o): assert (l<=r+1e-6) if r<1 else (l>=r-1e-6 or r<1.12),(r,l)
+  S['L:BUS_Wiper']=0.;assert wrun(S,6)[-1][:2]==(0,0);print(f'wipers {n}: {k} wipes a minute, parks when switched off')
+S=fresh();S['L:BUS_Wiper']=2.;wrun(S,1);S['A:ELECTRICAL MASTER BATTERY:1']=0.;a=wrun(S,.1)[-1];assert wrun(S,2)[-1]==a and a[0]>0;print(f'one wipe takes {one:.1f} s; power off stops them where they are')

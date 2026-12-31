@@ -272,6 +272,15 @@ def stalk(nd):
   rest=' '.join((ev('LeftRelease',off),ev('WheelDown',dn),ev('WheelUp',up),ev('MiddleSingle','(L:BUS_Main, bool) ! (>L:BUS_Main, bool)')))
   return tpl('ASOBO_GT_MouseRect',NODE_ID=nd,CURSOR='Hand',TOOLTIPID='Indicators: wheel down left, up right. Click flashes main beam, middle click switches it on or off',MOUSEFLAGS_DEFAULT_IM='LeftSingle+LeftRelease+MiddleSingle+WheelUp+WheelDown',MOUSEFLAGS_DRAG_IM='LeftSingle+LeftRelease+MiddleSingle+WheelUp+WheelDown+Lock+Unlock',
     CALLBACKCODE_DEFAULT_IM=ev('LeftSingle',on)+' '+rest,CALLBACKCODE_DRAG_IM=ev('LeftSingle',on)+' '+ev('Lock',on)+' '+ev('Unlock',off)+' '+rest)
+def horn(nd):
+  ev=lambda e,c:f"(M:Event) '{e}' scmi 0 == if{{ {c} }}";on='1 (>L:BUS_Horn, bool)';off='0 (>L:BUS_Horn, bool)'
+  return tpl('ASOBO_GT_MouseRect',NODE_ID=nd,CURSOR='Hand',TOOLTIPID='Horn',MOUSEFLAGS_DEFAULT_IM='LeftSingle+LeftRelease',MOUSEFLAGS_DRAG_IM='LeftSingle+LeftRelease+Lock+Unlock',CALLBACKCODE_DEFAULT_IM=ev('LeftSingle',on)+' '+ev('LeftRelease',off),
+    CALLBACKCODE_DRAG_IM=' '.join((ev('LeftSingle',on),ev('Lock',on),ev('LeftRelease',off),ev('Unlock',off))))
+def wipers(nd):
+  ev=lambda e,c:f"(M:Event) '{e}' scmi 0 == if{{ {c} }}";up='(L:BUS_Wiper, number) 1 + 3 min (>L:BUS_Wiper, number)';dn='(L:BUS_Wiper, number) 1 - 0 max (>L:BUS_Wiper, number)';one='1 (>L:BUS_WipeOnce, bool)'
+  wheel=ev('WheelUp',up)+' '+ev('WheelDown',dn)
+  return tpl('ASOBO_GT_MouseRect',NODE_ID=nd,CURSOR='Hand',TOOLTIPID='Wipers: wheel for off, intermittent, slow, fast. Click for one wipe',DISABLE_INTERACTION_LOCK='True',MOUSEFLAGS_DEFAULT_IM='LeftSingle+WheelUp+WheelDown',MOUSEFLAGS_DRAG_IM='LeftSingle+WheelUp+WheelDown+Lock',
+    CALLBACKCODE_DEFAULT_IM=wheel+' '+ev('LeftSingle',one),CALLBACKCODE_DRAG_IM=wheel+' '+ev('LeftSingle',one)+' '+ev('Lock',one))
 def foot_click(nd,code,tip):
   # IGNORE_ZTEST: without it MSFS drops the click when it thinks something visible is in front, as with invisible targets on a door
   ev=lambda e,c:f"(M:Event) '{e}' scmi 0 == if{{ {c} }}"
@@ -299,6 +308,8 @@ def parts(model,have):
     if nd.startswith('lcd_'): b+=tpl('ASOBO_GT_Visibility_Code',VISIBILITY_CODE=f'(L:BUS_Pick, number) (L:BUS_Destination, number) == {BAT} and' if nd=='lcd_ok' else f'(L:BUS_Pick, number) {int(nd[4:])} == {BAT} and')
     if model=='int' and nd in HOLD: b+=tpl('ASOBO_GT_Interaction_LeftSingle_Leave_Code',NODE_ID=nd,TOOLTIPID=HOLD[nd][1],LEFT_SINGLE_CODE=f'{HOLD[nd][0]} (>L:BUS_KneelBtn, number)',LEFT_LEAVE_CODE='0 (>L:BUS_KneelBtn, number)')
     if model=='int' and nd=='indicator_stalk': b+=stalk(nd)
+    if model=='int' and nd=='HIT_horn': b+=horn(nd)
+    if model=='int' and nd=='HIT_wiper': b+=wipers(nd)
     if model=='int' and nd in SLIDE: b+=slide(nd,*SLIDE[nd])
     if model=='int' and nd in KNOB: b+=knob(nd,*KNOB[nd])
     if b: o+=comp(nd,b)
@@ -313,7 +324,7 @@ CONTROLS='''\t\t<Component ID="BUS_Controls">
 					@AIRSTART@
 					0 (&gt;L:BUS_Pick, number) 0 (&gt;L:BUS_Key, bool) 0 (&gt;L:BUS_Sent, bool) 0 (&gt;L:BUS_CabDoor, bool) @MOVE0@
 					0 (&gt;L:BUS_LightMode, number) 0 (&gt;L:BUS_LastBeam, bool) 0 (&gt;L:BUS_LastTaxi, bool) 0 (&gt;L:BUS_Fog, bool) -1 (&gt;L:BUS_LastInside1, number) -1 (&gt;L:BUS_LastInside2, number) -1 (&gt;L:BUS_LastInside3, number) 0 (&gt;L:BUS_DoorLightT, number) 0 (&gt;L:BUS_DoorLight, bool) 0 (&gt;L:BUS_LightCab, bool) 0 (&gt;L:BUS_LightLower, bool)
-					0 (&gt;L:BUS_Main, bool) 0 (&gt;L:BUS_Flash, bool) 0 (&gt;L:BUS_FlashT, number) 0 (&gt;L:BUS_FlashHeld, number) 0 (&gt;L:BUS_Beam, bool) 0 (&gt;L:BUS_BeamWas, bool) 1 (&gt;L:BUS_BeamWait, number) 50 (&gt;L:BUS_StalkPos, number) 0 24 (&gt;K:2:LIGHT_POTENTIOMETER_SET) 0 25 (&gt;K:2:LIGHT_POTENTIOMETER_SET) 0 (&gt;L:BUS_TurnWas1, bool) 0 (&gt;L:BUS_TurnWas2, bool) 0 (&gt;L:BUS_SweepT, number) 0 (&gt;L:BUS_Sweep, number) (A:ELECTRICAL MASTER BATTERY:1, bool) (&gt;L:BUS_LastBattery, bool)
+					0 (&gt;L:BUS_Horn, bool) 0 (&gt;L:BUS_Wiper, number) 0 (&gt;L:BUS_WipeOnce, bool) 0 (&gt;L:BUS_WipeRun, bool) 0 (&gt;L:BUS_WipeR, number) 0 (&gt;L:BUS_WipeL, number) 0 (&gt;L:BUS_WipeN, bool) 0 (&gt;L:BUS_Main, bool) 0 (&gt;L:BUS_Flash, bool) 0 (&gt;L:BUS_FlashT, number) 0 (&gt;L:BUS_FlashHeld, number) 0 (&gt;L:BUS_Beam, bool) 0 (&gt;L:BUS_BeamWas, bool) 1 (&gt;L:BUS_BeamWait, number) 50 (&gt;L:BUS_StalkPos, number) 0 24 (&gt;K:2:LIGHT_POTENTIOMETER_SET) 0 25 (&gt;K:2:LIGHT_POTENTIOMETER_SET) 0 (&gt;L:BUS_TurnWas1, bool) 0 (&gt;L:BUS_TurnWas2, bool) 0 (&gt;L:BUS_SweepT, number) 0 (&gt;L:BUS_Sweep, number) (A:ELECTRICAL MASTER BATTERY:1, bool) (&gt;L:BUS_LastBattery, bool)
 					(A:FLAPS HANDLE INDEX, number) (&gt;L:BUS_LastFlaps, number)
 					(A:SPOILERS HANDLE POSITION, percent) 50 &gt; (&gt;L:BUS_LastSpoiler, bool)
 				</UPDATE_CODE>
@@ -334,7 +345,7 @@ CONTROLS='''\t\t<Component ID="BUS_Controls">
 					(L:BUS_LightMode, number) 0 == if{ 0 (&gt;L:BUS_Fog, bool) }
 					(L:BUS_DoorPos, number) 0 &gt; if{ 2 (&gt;L:BUS_DoorLightT, number) } els{ (L:BUS_DoorLightT, number) (L:BUS_cdt, number) - 0 max (&gt;L:BUS_DoorLightT, number) }
 					(L:BUS_DoorLightT, number) 0 &gt; (L:BUS_LightMode, number) 0 &gt; and (&gt;L:BUS_DoorLight, bool)
-@INSIDE@@TURN@@BEAM@					(L:BUS_LightMode, number) 2 == (L:BUS_LastBeam, bool) == ! if{
+@INSIDE@@TURN@@BEAM@@WIPE@					(L:BUS_LightMode, number) 2 == (L:BUS_LastBeam, bool) == ! if{
 						(L:BUS_LightMode, number) 2 == (&gt;L:BUS_LastBeam, bool)
 						100 1 (&gt;K:2:LIGHT_POTENTIOMETER_SET)
 						1 (L:BUS_LastBeam, bool) (&gt;K:2:TAXI_LIGHTS_SET)
@@ -371,6 +382,24 @@ BEAM=f'''(L:BUS_Flash, bool) if{{ (L:BUS_FlashHeld, number) (L:BUS_cdt, number) 
 					(L:BUS_Beam, bool) (>L:BUS_BeamWas, bool)
 					(L:BUS_Signal, number) 1 == if{{ 0 }} els{{ (L:BUS_Signal, number) 2 == if{{ 100 }} els{{ 50 }} }} (L:BUS_StalkPos, number) - (L:BUS_cdt, number) 500 * min (L:BUS_cdt, number) -500 * max (L:BUS_StalkPos, number) + (>L:BUS_StalkPos, number)
 '''
+# wipers, as OMSI has them. The right arm leads and waits at the top until the left arm is on its way back, so they never touch.
+# WipeR and WipeL run 0 to 1 going up and 1 to 2 coming back. A wipe always finishes, unless the power is off
+WAVE=lambda v:f'(L:BUS_{v}, number) 1 > if{{ 2 (L:BUS_{v}, number) - }} els{{ (L:BUS_{v}, number) }} (>L:BUS_WipeX, number) (L:BUS_WipeX, number) (L:BUS_WipeX, number) * 3 (L:BUS_WipeX, number) 2 * - * 100 * (>L:BUS_{v}Pos, number)'
+WIPE=f'''(L:BUS_Horn, bool) if{{ (L:BUS_HornT, number) (L:BUS_cdt, number) + (>L:BUS_HornT, number) (L:BUS_HornT, number) 10 > if{{ 0 (>L:BUS_Horn, bool) }} }} els{{ 0 (>L:BUS_HornT, number) }}
+					{BAT} if{{
+						(L:BUS_Wiper, number) 1 == if{{ (L:BUS_WipeT, number) (L:BUS_cdt, number) + (>L:BUS_WipeT, number) }} els{{ 99 (>L:BUS_WipeT, number) }}
+						(L:BUS_WipeRun, bool) ! (L:BUS_Wiper, number) 2 >= (L:BUS_WipeOnce, bool) or (L:BUS_Wiper, number) 1 == (L:BUS_WipeT, number) 6 > and or and if{{
+							1 (>L:BUS_WipeRun, bool) 0 (>L:BUS_WipeOnce, bool) 0 (>L:BUS_WipeT, number) (L:BUS_WipeN, bool) ! (>L:BUS_WipeN, bool)
+						}}
+						(L:BUS_Wiper, number) 3 == if{{ 1.114 }} els{{ 0.796 }} (L:BUS_cdt, number) * (>L:BUS_WipeStep, number)
+						(L:BUS_WipeR, number) 1 > (L:BUS_WipeR, number) 1.1 < and (L:BUS_WipeL, number) 1.1 < and (>L:BUS_WipeHold, bool)
+						(L:BUS_WipeRun, bool) (L:BUS_WipeHold, bool) ! and if{{ (L:BUS_WipeR, number) (L:BUS_WipeStep, number) + (>L:BUS_WipeR, number) }}
+						(L:BUS_WipeR, number) 0.2 > (L:BUS_WipeL, number) 0 > or if{{ (L:BUS_WipeL, number) (L:BUS_WipeStep, number) + 2 min (>L:BUS_WipeL, number) }}
+						(L:BUS_WipeR, number) 2 >= if{{ 0 (>L:BUS_WipeR, number) 0 (>L:BUS_WipeL, number) 0 (>L:BUS_WipeRun, bool) }}
+					}}
+					{WAVE('WipeR')} {WAVE('WipeL')}
+'''
+CONTROLS=CONTROLS.replace('@WIPE@','\t\t\t\t\t'+esc(WIPE))
 CONTROLS=CONTROLS.replace('@BEAM@','\t\t\t\t\t'+esc(BEAM))
 # indicator light sources follow the lamps. Engine start can switch a beacon on by itself, so the real switch is checked, not our own note of it
 CONTROLS=CONTROLS.replace('@TURN@',''.join(f'''\t\t\t\t\t{esc(SIG(i))} (&gt;L:BUS_Turn{i}, bool)
@@ -476,7 +505,7 @@ KNEEL0=' '.join(f'0 (>L:BUS_Kneel{k}, number)' for k in('','Btn','Was','Move','D
 KNEELER='\t\t<Component ID="BUS_Kneeling">\n\t\t\t<UseTemplate Name="ASOBO_GT_Update">\n\t\t\t\t<UPDATE_ONCE>True</UPDATE_ONCE>\n\t\t\t\t<UPDATE_CODE>'+esc(KNEEL0)+'</UPDATE_CODE>\n\t\t\t</UseTemplate>\n\t\t\t<UseTemplate Name="ASOBO_GT_Update">\n\t\t\t\t<FREQUENCY>12</FREQUENCY>\n\t\t\t\t<UPDATE_CODE>\n\t\t\t\t\t'+esc(KNEEL)+'\t\t\t\t</UPDATE_CODE>\n\t\t\t</UseTemplate>\n\t\t</Component>\n'
 G=lambda n_:str(uuid.uuid5(uuid.NAMESPACE_URL,'enviro200mmc-'+n_))
 wheel=lambda side:f'(A:{side} WHEEL ROTATION ANGLE, radians) 15.9155 * 100 %'
-ext=CONTROLS+KNEELER+drv+anim('door_front',DOOR)+anim('door_rear',DOOR)+anim('steering_left',STEER)+anim('steering_right',STEER)+''.join(anim('wheel_'+a,wheel(b),True) for a,b in(('front_left','LEFT'),('rear_left','LEFT'),('front_right','RIGHT'),('rear_right','RIGHT')))+''.join(anim('susp_'+a,f'(A:CONTACT POINT COMPRESSION:{i}, percent)') for i,a in enumerate(('front_left','front_right','rear_left','rear_right')))+anim('cab_door','(L:BUS_CabDoorPos, number)')+anim('wheelchair_ramp','0')+anim('cab_window','(L:BUS_WindowPos, number)')+anim('wiper_left','0')+anim('wiper_right','0')+parts('ext',nodes('BUS_E200MMC_LOD0.gltf'))
+ext=CONTROLS+KNEELER+drv+anim('door_front',DOOR)+anim('door_rear',DOOR)+anim('steering_left',STEER)+anim('steering_right',STEER)+''.join(anim('wheel_'+a,wheel(b),True) for a,b in(('front_left','LEFT'),('rear_left','LEFT'),('front_right','RIGHT'),('rear_right','RIGHT')))+''.join(anim('susp_'+a,f'(A:CONTACT POINT COMPRESSION:{i}, percent)') for i,a in enumerate(('front_left','front_right','rear_left','rear_right')))+anim('cab_door','(L:BUS_CabDoorPos, number)')+anim('wheelchair_ramp','0')+anim('cab_window','(L:BUS_WindowPos, number)')+anim('wiper_left','(L:BUS_WipeLPos, number)')+anim('wiper_right','(L:BUS_WipeRPos, number)')+parts('ext',nodes('BUS_E200MMC_LOD0.gltf'))
 tacho='(L:BUS_v, number) abs 3.6 * 129 / 100 * 100 min (L:BUS_Sweep, number) max';rev='(L:BUS_RPM, number) 3000 / 100 * 100 min (L:BUS_Sweep, number) max'
 inn=anim('stalk_turn','(L:BUS_StalkPos, number)')+anim('stalk_beam','(L:BUS_Main, bool) (L:BUS_FlashT, number) 0 > or 100 *')+anim('door_front',DOOR)+anim('door_rear',DOOR)+anim('steering_wheel',STEER)+anim('needle_speed',tacho)+anim('needle_revs',rev)+anim('needle_air1','(L:BUS_Air1, number) 10 * 0 max 100 min')+anim('needle_air2','(L:BUS_Air2, number) 10 * 0 max 100 min')+anim('light_knob','(L:BUS_LightMode, number) 50 *')+anim('cab_door','(L:BUS_CabDoorPos, number)')+anim('cab_window','(L:BUS_WindowPos, number)')+anim('blind_front','(L:BUS_BlindFrontPos, number)')+anim('blind_side','(L:BUS_BlindSidePos, number)')+anim('light_knob_pull','(L:BUS_Fog, bool) 100 *')+anim('switch_cab_light','(L:BUS_LightCab, bool) 100 *')+anim('switch_lower_saloon','(L:BUS_LightLower, bool) 100 *')+anim('switch_upper_saloon','0')+anim('parking_brake_lever','(A:BRAKE PARKING POSITION, bool) 100 *')+parts('int',nodes('BUS_E200MMC_INT_LOD0.gltf'))
 w(C+'/model/BUS_E200MMC.xml',model(G('ext'),[('BUS_E200MMC_LOD0.gltf',25),('BUS_E200MMC_LOD1.gltf',8),('BUS_E200MMC_LOD2.gltf',0.5)],ext))

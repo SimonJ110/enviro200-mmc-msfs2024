@@ -28,7 +28,7 @@ def rpmvol(pts):
   return curve('Volume',DIM_RPM,p)
 LOOPS=[];SHOTS=[]                             # slot, file, source, gain, view, trigger, curves
 # places on the bus: right, height above road, forward (metres)
-PLACES={'SND_ENGINE':(0,.842,-5.76),'SND_REAR':(.68,.965,-6.04),'SND_AIR':(.75,.52,-1.7),'SND_TYRES':(0,.3,0),'SND_KNEEL':(.97,.478,2.98),'SND_DOOR':(-.96,1.4,4.09),'SND_DASH':(.73,1.6,4.94),'SND_LEVER':(1.1,1.4,4.4)}
+PLACES={'SND_ENGINE':(0,.842,-5.76),'SND_REAR':(.68,.965,-6.04),'SND_AIR':(.75,.52,-1.7),'SND_TYRES':(0,.3,0),'SND_KNEEL':(.97,.478,2.98),'SND_FRONT':(0,1.4,5.3),'SND_DOOR':(-.96,1.4,4.09),'SND_DASH':(.73,1.6,4.94),'SND_LEVER':(1.1,1.4,4.4)}
 def loop(*a): LOOPS.append(a)
 def shot(*a): SHOTS.append(a)                 # slot, file, source, gain, view, trigger name, longest (s)
 work=curve('Volume',DIM_LOAD,((0,64),(100,100)))
@@ -43,6 +43,8 @@ loop('custom_rain_sound_08','bus_idle_in_gear','Voith/idle2.wav',2,'','InGear','
 loop('custom_misc_sound_09','bus_starter',E+'exterior/Cummins_ISB4_on_2.wav',3,'','Starter','')
 loop('custom_sound_07','bus_window_moving','Cab_Window_mov.wav',1.5,'Inside','Window','')
 loop('custom_sound_08','bus_blind_moving','Sunblind_loop.wav',1.5,'Inside','Blind','')
+loop('custom_rain_sound_11','bus_horn','Horn_long.wav',2.5,'','Horn','')
+shot('custom_rain_sound_12','bus_wipers','Wipers.wav',2,'','Wipe',9)
 loop('custom_rain_sound_09','bus_kneel_down','kneel_down_loop.wav',2,'','KneelDown','')
 loop('custom_rain_sound_10','bus_kneel_up','kneel_up_loop.wav',1.2,'','KneelUp','')
 shot('custom_ground_sound_11','bus_stalk_on','Indicator_Stalk_on.wav',1,'Inside','StalkOn',9)
@@ -73,7 +75,7 @@ shot('custom_instrument_sound_07','bus_indicator','indicator_on.wav',.6,'Inside'
 shot('custom_instrument_sound_08','bus_ignition','Ignition.wav',1.5,'Inside','PowerOn',10)
 shot('custom_sound_06','bus_air_release','Air_Release_ext.wav',.7,'Outside','AirOff',9)
 def place(f):
-  for key,node,near in(('kneel','SND_KNEEL',5),('cab_door','SND_LEVER',4),('window','SND_LEVER',2),('engine','SND_ENGINE',6),('starter','SND_ENGINE',6),('retarder','SND_ENGINE',8),('idle_in_gear','SND_ENGINE',8),('reversing','SND_REAR',12),('air','SND_AIR',8),('road','SND_TYRES',10),('door','SND_DOOR',5),('handbrake_on_out','SND_AIR',8),('handbrake','SND_LEVER',2)):
+  for key,node,near in(('horn','SND_FRONT',12),('wipers','SND_FRONT',3),('kneel','SND_KNEEL',5),('cab_door','SND_LEVER',4),('window','SND_LEVER',2),('engine','SND_ENGINE',6),('starter','SND_ENGINE',6),('retarder','SND_ENGINE',8),('idle_in_gear','SND_ENGINE',8),('reversing','SND_REAR',12),('air','SND_AIR',8),('road','SND_TYRES',10),('door','SND_DOOR',5),('handbrake_on_out','SND_AIR',8),('handbrake','SND_LEVER',2)):
     if key in f: return node,near
   return 'SND_DASH',2
 def convert(out):
@@ -97,9 +99,9 @@ def triggers(blink):
    ('(L:BUS_DoorTarget, bool) (L:BUS_DoorPos, number) 0 > and',['DoorOpen'],[]),('(L:BUS_DoorTarget, bool) ! (L:BUS_DoorPos, number) 0 > and',['DoorClose'],[]),
    ('(L:BUS_DoorPos, number) 99 >',['DoorOpened'],[]),('(L:BUS_DoorPos, number) 1 <',['DoorClosed'],[]),
    ('(A:BRAKE PARKING POSITION, bool)',['ParkOn','ParkOn2'],['ParkOff']),('(L:BUS_Selector, number) 1 ==',['GearButton'],[]),('(L:BUS_Selector, number) 2 ==',['GearButton'],[]),('(L:BUS_Selector, number) 0 ==',['GearNeutral'],[]),
-   sw('(L:BUS_LightMode, number) 0 >'),sw('(L:BUS_LightMode, number) 1 >'),sw('(L:BUS_Fog, bool)'),sw('(L:BUS_LightCab, bool)'),sw('(L:BUS_LightLower, bool)'),sw('(L:BUS_Hazard, bool)'),('(L:BUS_Signal, number) 0 >',['StalkOn'],['StalkOff']),('(L:BUS_Main, bool) (L:BUS_FlashT, number) 0 > or',['StalkOn'],['StalkOff']),sw('(L:BUS_KneelBtn, number) 0 == !'),('(L:BUS_KneelMove, number) 0 <',['KneelDownStart'],['KneelDownEnd']),('(L:BUS_KneelMove, number) 0 >',['KneelUpStart'],['KneelUpEnd']),(blink,['Tick'],[]),('(L:BUS_CabDoor, bool)',['CabOpen'],['CabClose']),('(L:BUS_Key, bool)',['PanelKey'],['PanelKey']),('(L:BUS_Sent, bool)',['SignChange'],['SignChange']),('(L:BUS_Compressor, bool)',[],['AirOff'])]
+   sw('(L:BUS_LightMode, number) 0 >'),sw('(L:BUS_LightMode, number) 1 >'),sw('(L:BUS_Fog, bool)'),sw('(L:BUS_LightCab, bool)'),sw('(L:BUS_LightLower, bool)'),sw('(L:BUS_Hazard, bool)'),('(L:BUS_Signal, number) 0 >',['StalkOn'],['StalkOff']),('(L:BUS_Main, bool) (L:BUS_FlashT, number) 0 > or',['StalkOn'],['StalkOff']),sw('(L:BUS_KneelBtn, number) 0 == !'),('(L:BUS_KneelMove, number) 0 <',['KneelDownStart'],['KneelDownEnd']),('(L:BUS_KneelMove, number) 0 >',['KneelUpStart'],['KneelUpEnd']),(blink,['Tick'],[]),('(L:BUS_CabDoor, bool)',['CabOpen'],['CabClose']),('(L:BUS_WipeN, bool)',['Wipe'],['Wipe']),('(L:BUS_Key, bool)',['PanelKey'],['PanelKey']),('(L:BUS_Sent, bool)',['SignChange'],['SignChange']),('(L:BUS_Compressor, bool)',[],['AirOff'])]
   names=list(dict.fromkeys(n for _,a,b in WATCH for n in a+b))
-  first='0 (>L:BUS_SndReady, number) '+' '.join(f'0 (>L:BUS_Snd{n}, number)' for n in names+['Engine','Retarder','Rolling','Reversing','Starter','Window','Blind','InGear','KneelDown','KneelUp'])+' '+' '.join(f'-1 (>L:BUS_Dim{d}, number)' for d in(DIM_RPM,DIM_LOAD,DIM_SPEED))
+  first='0 (>L:BUS_SndReady, number) '+' '.join(f'0 (>L:BUS_Snd{n}, number)' for n in names+['Engine','Retarder','Rolling','Reversing','Starter','Window','Blind','InGear','KneelDown','KneelUp','Horn'])+' '+' '.join(f'-1 (>L:BUS_Dim{d}, number)' for d in(DIM_RPM,DIM_LOAD,DIM_SPEED))
   run=['(L:BUS_SndReady, number) 1 + 60 min (>L:BUS_SndReady, number)']          # nothing clicks while the bus is loading
   run+=[f'(L:BUS_Snd{n}, number) 1 - 0 max (>L:BUS_Snd{n}, number)' for n in names]
   for i,(c,up,down) in enumerate(WATCH):
@@ -112,6 +114,7 @@ def triggers(blink):
   # gearbox hum while stopped in gear; the Voith lets go by itself when held on the foot brake
   run+=['(L:BUS_RPM, number) 400 > (L:BUS_Selector, number) 0 > and (L:BUS_v, number) abs 1.5 < and (A:BRAKE LEFT POSITION, position) (A:BRAKE RIGHT POSITION, position) max 0.2 < and (>L:BUS_SndInGear, number)']
   run+=['(L:BUS_WindowT, number) (L:BUS_WindowPos, number) - abs 1 > (>L:BUS_SndWindow, number)','(L:BUS_BlindFrontT, number) (L:BUS_BlindFrontPos, number) - abs 1 > (L:BUS_BlindSideT, number) (L:BUS_BlindSidePos, number) - abs 1 > or (>L:BUS_SndBlind, number)']
+  run+=[f'(L:BUS_Horn, bool) {BAT} and (>L:BUS_SndHorn, number)']
   run+=['(L:BUS_KneelMove, number) 0 < (>L:BUS_SndKneelDown, number)','(L:BUS_KneelMove, number) 0 > (>L:BUS_SndKneelUp, number)']
   for d,c in((DIM_RPM,f'(L:BUS_RPM, number) {RPM0} max {RPM1} min {RPM0} / ln {100/math.log(RPM1/RPM0):.3f} *'),(DIM_LOAD,'(L:BUS_Pedal, number) 100 *'),(DIM_SPEED,'(L:BUS_v, number) abs 3.6 * 100 min')):
     run.append(f'{c} (L:BUS_Dim{d}, number) - abs 0.4 > if{{ {c} (>L:BUS_Dim{d}, number) (L:BUS_Dim{d}, number) {d} (>K:2:LIGHT_POTENTIOMETER_SET) }}')
