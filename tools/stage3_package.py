@@ -211,7 +211,7 @@ NEXT=(f'(L:BUS_Pick, number) 1 + {n} % (>L:BUS_Pick, number) {KEY}','Next destin
 CLICK.update({'eric_key_x':PREV,'eric_key_y':NEXT,'panel_ibis2_rueck_stumm':PREV,'panel_ibis2_fortschaltung':NEXT,'eric_key_f':(SEND,'Put on the signs'),'panel_ibis2_eingabe':(SEND,'Put on the signs'),'eric_key_i':('0 (>L:BUS_Pick, number) '+SEND,'Not in Service')})
 CLICK.update({f'panel_ibis2_{d}':(f'(L:BUS_Pick, number) 10 * {d} + 100 % (>L:BUS_Try, number) (L:BUS_Try, number) {n} < if{{ (L:BUS_Try, number) (>L:BUS_Pick, number) }} els{{ {d} (>L:BUS_Pick, number) }} {KEY}',f'Destination code: {d}') for d in range(10)})
 # things that slide: mouse wheel moves them, a click opens or closes them fully
-SLIDE={'cab_window_int':('L:BUS_WindowT','Cab window'),'drivers_blind':('L:BUS_BlindFrontT','Front sun blind'),'drivers_blind_side':('L:BUS_BlindSideT','Side sun blind')}
+SLIDE={'cab_window_int':('L:BUS_WindowT','Cab window: wheel sets it (slowly for 1% steps), click for fully open or closed'),'drivers_blind':('L:BUS_BlindFrontT','Front sun blind: wheel sets it (slowly for 1% steps), click for fully open or closed'),'drivers_blind_side':('L:BUS_BlindSideT','Side sun blind: wheel sets it (slowly for 1% steps), click for fully open or closed')}
 # clicks that also work on foot. part, model, action, tooltip, how close you must be (feet), preset
 SEAT='(A:CAMERA STATE, enum) 2 == if{ (L:1:EXIT_AIRCRAFT, Bool) ! (>L:1:EXIT_AIRCRAFT, Bool) } els{ (L:1:ENTER_AIRCRAFT, Bool) ! (>L:1:ENTER_AIRCRAFT, Bool) }'
 DOORS='(L:BUS_DoorTarget, bool) ! (>L:BUS_DoorTarget, bool)'
@@ -239,8 +239,10 @@ def knob(nd,v,top,middle,tip):
   return tpl('ASOBO_GT_MouseRect',NODE_ID=nd,CURSOR='Hand',CURSOR_DRAG_IM='Grab',TOOLTIPID=tip,MOUSEFLAGS_DEFAULT_IM='LeftSingle+MiddleSingle+WheelUp+WheelDown',MOUSEFLAGS_DRAG_IM='MiddleSingle+LeftAll+WheelUp+WheelDown+Lock+Unlock',
     CALLBACKCODE_DEFAULT_IM=both+' '+click,CALLBACKCODE_DRAG_IM=both+' '+drag)
 def slide(nd,v,tip):
-  ev=lambda e,c:f"(M:Event) '{e}' scmi 0 == if{{ {c} }}"
-  c=' '.join((ev('WheelUp',f'({v}, number) 10 - 0 max (>{v}, number)'),ev('WheelDown',f'({v}, number) 10 + 100 min (>{v}, number)'),ev('LeftSingle',f'({v}, number) 50 < 100 * (>{v}, number)')))
+  # one slow notch is 1%, so any position can be set. Spin the wheel faster and each notch moves further
+  ev=lambda e,c:f"(M:Event) '{e}' scmi 0 == if{{ {c} }}";last=v+'Last'
+  step=f'(E:SIMULATION TIME, second) ({last}, number) - 0.05 < 8 * (E:SIMULATION TIME, second) ({last}, number) - 0.15 < 3 * max 1 max (>L:BUS_SlideStep, number) (E:SIMULATION TIME, second) (>{last}, number)'
+  c=' '.join((ev('WheelUp',f'{step} ({v}, number) (L:BUS_SlideStep, number) - 0 max (>{v}, number)'),ev('WheelDown',f'{step} ({v}, number) (L:BUS_SlideStep, number) + 100 min (>{v}, number)'),ev('LeftSingle',f'({v}, number) 50 < 100 * (>{v}, number)')))
   return tpl('ASOBO_GT_MouseRect',NODE_ID=nd,CURSOR='Hand',TOOLTIPID=tip,DISABLE_INTERACTION_LOCK='True',MOUSEFLAGS='LeftSingle+WheelUp+WheelDown',CALLBACKCODE=c)
 def foot_click(nd,code,tip):
   # IGNORE_ZTEST: without it MSFS drops the click when it thinks something visible is in front, as with invisible targets on a door

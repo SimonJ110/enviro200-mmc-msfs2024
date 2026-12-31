@@ -58,3 +58,15 @@ for name,comb,rpm in(('engine off',0.,0.),('signal says running but the engine i
   S={'E:SIMULATION TIME':100.,'A:BRAKE PARKING POSITION':1.,'A:ELECTRICAL MASTER BATTERY':1.};run(tok(u[0]),S);S.update({'L:BUS_RPM':660.,'A:GENERAL ENG COMBUSTION:1':comb,'A:GENERAL ENG RPM:1':rpm});a,b=S['L:BUS_Air1'],S['L:BUS_Air2']
   for i in range(30*60): S['E:SIMULATION TIME']+=1/30;run(tok(u[1]),S)
   rose=S['L:BUS_Air1']>a or S['L:BUS_Air2']>b;print(f"one minute, {name}: tanks {a:.2f} {b:.2f} -> {S['L:BUS_Air1']:.2f} {S['L:BUS_Air2']:.2f}");assert rose==(name=='running')
+# ---- window and blinds: slow notches set every single percent, a fast spin covers the whole travel quickly
+import html
+x=open(C+'/model/BUS_E200MMC_INT.xml').read()
+for nd,v in(('cab_window_int','Window'),('drivers_blind','BlindFront'),('drivers_blind_side','BlindSide')):
+  code=html.unescape(re.search(r'<NODE_ID>'+nd+r'</NODE_ID>.*?<CALLBACKCODE>(.*?)</CALLBACKCODE>',x,re.S).group(1))
+  def turn(S,ev,gap): S['E:SIMULATION TIME']+=gap;run(tok(code.replace("(M:Event) '"+ev+"' scmi 0 ==",'1').replace("(M:Event) 'WheelUp' scmi 0 ==",'0').replace("(M:Event) 'WheelDown' scmi 0 ==",'0').replace("(M:Event) 'LeftSingle' scmi 0 ==",'0')),S);return S[f'L:BUS_{v}T']
+  S={'E:SIMULATION TIME':100.,f'L:BUS_{v}T':0.,f'L:BUS_{v}TLast':0.};slow=[turn(S,'WheelDown',.3) for _ in range(101)];assert slow==[min(i,100) for i in range(1,102)],slow
+  down=[turn(S,'WheelUp',.3) for _ in range(100)];assert down[-1]==0
+  n=0
+  while turn(S,'WheelDown',.03)<100: n+=1
+  a=turn(S,'LeftSingle',1);b=turn(S,'LeftSingle',1);assert (a,b)==(0,100);print(f'{nd}: 1% per slow notch, {n+1} fast notches for full travel, click {a:.0f}/{b:.0f}')
+
