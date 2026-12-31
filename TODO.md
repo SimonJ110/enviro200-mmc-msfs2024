@@ -21,7 +21,7 @@
 - [x] Saloon lamps light the ceiling around them (seen in the sim)
 - [ ] Cab and entrance lamps: same method, brightness to check
 - [x] Tail, brake, reversing and fog lamps throw light
-- [ ] Stalk: wheel for the indicators, click to flash main beam, middle click to switch it on or off
+- [x] Stalk: wheel for the indicators, click to flash main beam, middle click to switch it on or off
 - [ ] (Paused) Destination display more orange at night, if wanted
 - [x] Headlight flare lines up with the glass
 - [x] Indicators throw light (corners on the beacon and strobe circuits, side repeaters as ambient lights) and stand out beside the dipped beam
