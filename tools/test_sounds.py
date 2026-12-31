@@ -222,3 +222,10 @@ print(f'doorway barrier: shut {shut[0]:.2f} to {shut[1]:.2f} m, slides {move:.2f
 assert shut[0]<=3.43 and shut[1]>=4.75 and shut[1]+move<=wall[1] and shut[0]+move>=wall[0]
 code=html.unescape(re.search(r'<ANIM_NAME>doorway_barrier</ANIM_NAME>\s*<ANIM_CODE>(.*?)</ANIM_CODE>',ext_,re.S).group(1))
 print('  doors 0/20/40/60/100% open, barrier back',[run(tok(code),{'L:BUS_DoorPos':float(p)})[-1] for p in(0,20,40,60,100)])
+# ---- where the driver appears on getting out
+gph=open(C+'/navigation_graph/navigation_graph_pilot.cfg').read();assert 'SPAWN_EXTERIOR\n' in gph and 'SEAT' not in gph
+an=next(a for a in g['animations'] if a['name']=='stepout');w_={c['target']['path']:data(an['samplers'][c['sampler']]['output']) for c in an['channels']};import suspension
+for f_ in('LOD0','LOD1','LOD2','INT_LOD0','INT_LOD1'): h_=json.load(open(C+f'/model/BUS_E200MMC_{f_}.gltf'));assert sum(n.get('name')=='piv_stepout' for n in h_['nodes'])==1 and any(a['name']=='stepout' for a in h_['animations']),f_
+def faces(q): x,y,z,w=q;return round(2*(x*z+w*y),2),round(1-2*(x*x+y*y),2)   # which way forward points: sideways (left is +), along the bus
+for k,i in(('waiting outside',0),('on the platform',-1)): print('step-out marker',k,'left, up, forward',[round(v,2) for v in w_['translation'][i]],'faces (left, forward)',faces(w_['rotation'][i]))
+S=parked();assert not S['L:BUS_StepReady'];tick(S,20);assert not S['L:BUS_StepReady'];S['E:IS AVATAR']=0.;tick(S,2);S['E:IS AVATAR']=1.;tick(S,1);S['E:IS AVATAR']=0.;tick(S,4);assert not S['L:BUS_StepReady'];tick(S,2);assert S['L:BUS_StepReady'];S['E:IS AVATAR']=1.;tick(S,60);assert S['L:BUS_StepReady'];print('it moves after five seconds in the seat, not before, and stays')

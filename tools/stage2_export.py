@@ -322,6 +322,20 @@ act=pv.animation_data.action
 for fc in act.layers[0].strips[0].channelbags[0].fcurves:
   for k in fc.keyframe_points: k.interpolation='LINEAR'
 t=pv.animation_data.nla_tracks.new();t.name='doorway_barrier';t.strips.new('doorway_barrier',0,act);pv.animation_data.action=None;pv.location=(0,0,0)
+# where the driver appears on getting out: a marker that waits outside the doors facing the bus, and moves to the front platform, facing the
+# doors, once someone has sat in the cab. The mesh is a speck, only there so that the marker is exported
+# It goes in both models: a working add-on on this PC keeps its marker in the cockpit model
+a_=.004
+for n_c,k_ in(('HIT_stepout','ext'),('HIT_stepout_in','int')): finish(n_c,[(0,0,0),(a_,0,0),(0,a_,0),(0,0,a_)],[(0,1,2),(0,1,3),(0,2,3),(1,2,3)],TARGET,k_)
+rt=bpy.data.objects.new('rest_stepout',None);pv=bpy.data.objects.new('piv_stepout',None)
+for e_ in(rt,pv): C['Bus shared'].objects.link(e_)
+pv.parent=rt;D['HIT_stepout'].parent=D['HIT_stepout_in'].parent=pv
+for fr,p_,turn in((0,(2.95,-4.1,.35),-90),(100,(.65,-4.3,.62),90)):
+  pv.location=p_;pv.rotation_euler=(0,0,math.radians(turn));pv.keyframe_insert('location',frame=fr);pv.keyframe_insert('rotation_euler',frame=fr)
+act=pv.animation_data.action
+for fc in act.layers[0].strips[0].channelbags[0].fcurves:
+  for k in fc.keyframe_points: k.interpolation='CONSTANT'
+t=pv.animation_data.nla_tracks.new();t.name='stepout';t.strips.new('stepout',0,act);pv.animation_data.action=None;pv.location=(2.95,-4.1,.35);pv.rotation_euler=(0,0,math.radians(-90))
 # ---- suspension: wheels move with the spring compression MSFS reports (0-100% of travel)
 import suspension as SU
 for var,an_ in(('Axle_Suspension_0_L','susp_front_left'),('Axle_Suspension_0_R','susp_front_right'),('Axle_Suspension_1_L','susp_rear_left'),('Axle_Suspension_1_R','susp_rear_right')):
