@@ -168,8 +168,9 @@ def parked(**k):
   S={'E:SIMULATION TIME':100.,'A:BRAKE PARKING POSITION':1.,'A:ELECTRICAL MASTER BATTERY:1':1.,'E:IS AVATAR':1.};run(T0,S);e_=SU.EMPTY/SU.TRAVEL*100;sit(S,e_,e_,e_,e_);S.update(k);tick(S,3);return S
 S=parked();event(S,'HIT_ramp','LeftSingle');tick(S,3);assert S['L:BUS_RampPos']==0;print('ramp: doors shut, stays folded')
 S=parked(**{'L:BUS_DoorTarget':1.,'A:BRAKE PARKING POSITION':0.});event(S,'HIT_ramp','LeftSingle');tick(S,3);assert S['L:BUS_RampPos']==0;print('ramp: parking brake off, stays folded')
+S=parked(**{'L:BUS_DoorTarget':1.,'E:IS AVATAR':0.});event(S,'HIT_ramp','LeftSingle');tick(S,3);assert S['L:BUS_RampPos']==0 and '<NODE_ID>ramp_115<' not in ext_;print('ramp: does nothing from the driver\'s seat')
 for fps in(60,20):
-  S=parked(**{'L:BUS_DoorTarget':1.});event(S,'HIT_ramp','LeftSingle');event(S,'HIT_ramp','LeftSingle');event(S,'ramp_115','LeftSingle');tick(S,4,fps);assert S['L:BUS_RampPos']>=1;print(f'ramp out at {fps} fps, one click counted once')
+  S=parked(**{'L:BUS_DoorTarget':1.});event(S,'HIT_ramp','LeftSingle');event(S,'HIT_ramp','LeftSingle');tick(S,4,fps);assert S['L:BUS_RampPos']>=1;print(f'ramp out at {fps} fps, one click counted once')
 E0=SU.EMPTY/SU.TRAVEL*100
 for n_,c in(('empty, standing up',(E0,)*4),('empty, kneeling',(E0+44.4,E0+44.4,E0-6,E0-6)),('full',(66.7,)*4),('full, kneeling',(97,97,62,62)),('leaning to the kerb',(E0+8,E0-8,E0+8,E0-8)),('kneeling, leaning away',(80,90,35,45))):
   S2=parked(**{'L:BUS_DoorTarget':1.});sit(S2,*c);tick(S2,1);event(S2,'HIT_ramp','LeftSingle');tick(S2,5);sl=S2['L:BUS_RampTurn']*SU.RAMP_TURN/100-180;print(f'  {n_}: edge {gap(S2):+.1f} mm from the road, {sl:.0f} degrees down');assert abs(gap(S2))<3

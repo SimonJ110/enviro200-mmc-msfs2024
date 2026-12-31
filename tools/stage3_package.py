@@ -285,13 +285,13 @@ def wipers(nd):
 RAMPCLICK=f'''(E:SIMULATION TIME, second) (L:BUS_RampLast, number) - abs 0.4 > if{{ (E:SIMULATION TIME, second) (>L:BUS_RampLast, number)
   (L:BUS_RampOut, bool) if{{ 0 (>L:BUS_RampOut, bool) }} els{{ (A:BRAKE PARKING POSITION, bool) (L:BUS_DoorPos, number) 99 > and (A:VELOCITY BODY Z, meters per second) abs 0.1 < and if{{ 1 (>L:BUS_RampOut, bool) }} }} }}'''
 def ramp(nd):
-  # on foot the invisible target takes the click; from the cab it is the ramp itself, so the cab door in front of it still gets its own clicks
-  walk=nd.startswith('HIT_');who=INCAB+(' !' if walk else '');ev=lambda e,c:f"(M:Event) '{e}' scmi 0 == if{{ {c} }}"
+  # on foot only: as on the real bus, the driver has to get out of the cab to use it. The target is hidden from the seat
+  who=INCAB+' !';ev=lambda e,c:f"(M:Event) '{e}' scmi 0 == if{{ {c} }}"
   k=lambda s,l:f'(L:BUS_RampOut, bool) if{{ (L:BUS_RampKerb, number) 0.02 {s} {l} (>L:BUS_RampKerb, number) }}'
-  wheel=ev('WheelUp',k('+','0.2 min'))+' '+ev('WheelDown',k('-','0 max'));act=f'{who} if{{ {RAMPCLICK} }}'
-  o=tpl('ASOBO_GT_MouseRect',NODE_ID=nd,CURSOR='Hand',TOOLTIPID='Wheelchair ramp: click folds it out or in (doors open, parking brake on). Wheel lifts the edge onto a kerb',DISABLE_INTERACTION_LOCK='True',MOUSERECT_IGNORE_ZTEST='True' if walk else 'False',
+  wheel=ev('WheelUp',f"{who} if{{ {k('+','0.2 min')} }}")+' '+ev('WheelDown',f"{who} if{{ {k('-','0 max')} }}");act=f'{who} if{{ {RAMPCLICK} }}'
+  o=tpl('ASOBO_GT_MouseRect',NODE_ID=nd,CURSOR='Hand',TOOLTIPID='Wheelchair ramp: click folds it out or in (doors open, parking brake on). Wheel lifts the edge onto a kerb',DISABLE_INTERACTION_LOCK='True',MOUSERECT_IGNORE_ZTEST='True',
     MOUSEFLAGS_DEFAULT_IM='LeftSingle+WheelUp+WheelDown',MOUSEFLAGS_DRAG_IM='Lock+WheelUp+WheelDown',CALLBACKCODE_DEFAULT_IM=ev('LeftSingle',act)+' '+wheel,CALLBACKCODE_DRAG_IM=ev('Lock',act)+' '+wheel)
-  return o+(tpl('ASOBO_GT_Visibility_Code',VISIBILITY_CODE=INCAB+' !') if walk else '')
+  return o+tpl('ASOBO_GT_Visibility_Code',VISIBILITY_CODE=who)
 # Nobody drives off with it out: the parking brake goes straight back on, the doors stay open, and open doors already cut the accelerator
 RAMPLOCK='(L:BUS_RampOut, bool) (L:BUS_RampPos, number) 0 > or if{ 1 (>L:BUS_DoorTarget, bool) (A:BRAKE PARKING POSITION, bool) ! if{ 1 (>K:PARKING_BRAKE_SET) } }'
 # The road under its outer edge is worked out from all four springs, so it lands flat whether the bus is up, kneeling, loaded or leaning,
@@ -332,7 +332,7 @@ def parts(model,have):
     if nd.startswith('lcd_'): b+=tpl('ASOBO_GT_Visibility_Code',VISIBILITY_CODE=f'(L:BUS_Pick, number) (L:BUS_Destination, number) == {BAT} and' if nd=='lcd_ok' else f'(L:BUS_Pick, number) {int(nd[4:])} == {BAT} and')
     if model=='int' and nd in HOLD: b+=tpl('ASOBO_GT_Interaction_LeftSingle_Leave_Code',NODE_ID=nd,TOOLTIPID=HOLD[nd][1],LEFT_SINGLE_CODE=f'{HOLD[nd][0]} (>L:BUS_KneelBtn, number)',LEFT_LEAVE_CODE='0 (>L:BUS_KneelBtn, number)')
     if model=='int' and nd=='indicator_stalk': b+=stalk(nd)
-    if model=='ext' and nd in('ramp_115','HIT_ramp'): b+=ramp(nd)
+    if model=='ext' and nd=='HIT_ramp': b+=ramp(nd)
     if model=='int' and nd=='HIT_horn': b+=horn(nd)
     if model=='int' and nd=='HIT_wiper': b+=wipers(nd)
     if model=='int' and nd in SLIDE: b+=slide(nd,*SLIDE[nd])
