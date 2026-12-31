@@ -247,6 +247,9 @@ def plan(name,outline,z0,z1): # a wall drawn from above: outline in (sideways, l
 shape('COL_floor',[(-5.1,.43),(2.3,.43),(3.9,.93),(5.6,1.02),(5.6,0),(-5.1,0)],'x',-1.22,1.22,SOLID,'ext')
 shape('COL_entrance',[(1.2,.43),(2.35,.06),(2.35,-.4),(1.2,-.4)],'y',-4.8,-3.42,SOLID,'ext')
 shape('COL_cab',[(.45,.43),(-.35,.865),(-1.22,.865),(-1.22,.1),(.45,.1)],'y',-4.7,-3.72,SOLID,'ext')
+# the floors are in the cab model as well. Stepping out onto the platform dropped the driver through to the road (31 Dec 23:18) while they were only
+# in the outside model; an add-on where this works has its solid parts in the cockpit model
+for n_c in('floor','entrance','cab'): q=D['COL_'+n_c].copy();q.data=q.data.copy();q.name=f'COL_{n_c}_in';kind[q.name]='int';C['Bus shared'].objects.link(q)
 for n_c,x_,y_ in(('left',(1.22,1.27),(-3.38,6.25)),('right',(-1.27,-1.22),(-5.2,6.25)),('back',(-1.25,1.25),(5.35,6.28)),('front',(-1.25,1.25),(-5.22,-5.0))): box('COL_'+n_c,x_,y_,(.2,2.7),SOLID,'ext')
 # seats and panels. The real aisle is only .45 m between seat edges, but tests on 31 Dec showed the avatar fits through 1.1 m
 # and not 1.0 m, so the solid part of each seat starts further out. He is held near the middle, so he still looks right.

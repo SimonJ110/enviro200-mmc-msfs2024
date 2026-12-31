@@ -147,6 +147,9 @@ bad+=[('same name in different capitals',sorted(v_)) for v_ in names_.values() i
 for f in('BUS_E200MMC_LOD0.gltf','BUS_E200MMC_LOD1.gltf','BUS_E200MMC_LOD2.gltf'):
   g=json.load(open(C+'/model/'+f));solid={q['name'] for q in g['nodes'] if 'mesh' in q and any('Collision' in g['materials'][p['material']].get('extensions',{}).get('ASOBO_tags',{}).get('tags',[]) for p in g['meshes'][q['mesh']]['primitives'])}
   if len(solid)!=24 or any(not n_.startswith('COL_') for n_ in solid): bad.append(('solid shapes',f,solid))
+for f in('BUS_E200MMC_INT_LOD0.gltf','BUS_E200MMC_INT_LOD1.gltf'):
+  g=json.load(open(C+'/model/'+f));solid={q['name'] for q in g['nodes'] if 'mesh' in q and any('Collision' in g['materials'][p['material']].get('extensions',{}).get('ASOBO_tags',{}).get('tags',[]) for p in g['meshes'][q['mesh']]['primitives'])}
+  if solid!={'COL_floor_in','COL_entrance_in','COL_cab_in'}: bad.append(('solid floors in the cab model',f,solid))
 # ---- the sound points must sit by the parts they belong to
 def middle(f,name):
   g=json.load(open(C+'/model/'+f));par={c:i for i,q in enumerate(g['nodes']) for c in q.get('children',[])}

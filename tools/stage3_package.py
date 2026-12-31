@@ -244,8 +244,8 @@ DOORS='(L:BUS_DoorTarget, bool) ! (>L:BUS_DoorTarget, bool)'
 CABDOOR='(L:BUS_CabDoor, bool) ! (>L:BUS_CabDoor, bool)';CABTIP='Cab door: click opens and closes, middle click steps out of the cab';INCAB='(E:IS AVATAR, Bool) !'   # not CAMERA STATE: that still says cockpit while walking
 
 GETIN='(L:1:ENTER_AIRCRAFT, Bool) ! (>L:1:ENTER_AIRCRAFT, Bool)'
-# in the cab, middle click on the door or its latch steps out (MSFS's own exit point, outside the bus for now)
-STEPOUT=f'{INCAB} if{{ (L:1:EXIT_AIRCRAFT, Bool) ! (>L:1:EXIT_AIRCRAFT, Bool) }}'
+# in the cab, middle click on the door or its latch steps out onto the platform
+STEPOUT=f'{INCAB} if{{ (L:1:EXIT_AIRCRAFT_SECOND, Bool) ! (>L:1:EXIT_AIRCRAFT_SECOND, Bool) }}'
 MIDDLE={k:STEPOUT for k in('cab_door_handle','cab_door_noas','cab_door_handle_out','HIT_cab_door','HIT_cab_door_top')}
 # part: model, action, tooltip, then for clicks switched on by a zone: centre, size, preset. The rest are ordinary clicks.
 FOOT={'int_door_button':('int',DOORS,'Emergency door button'),'cab_door_handle':('int',CABDOOR,CABTIP),'cab_door_noas':('int',CABDOOR,CABTIP),'cab_door_handle_out':('ext',CABDOOR,CABTIP),
@@ -527,8 +527,9 @@ for i,(k,(_,_,_,(x,y,z),vol,kind_)) in enumerate(ZONED.items()):
   nd_.append(f'[Node.{i}]\nname = BUS_{k.upper()}\ncoordinate_system = relative\npos = {x*FT:.3f}, {(y-RISE)*FT:.3f}, {z*FT:.3f}\npbh = 0, 0, 0\ntag = NONE\ninteractiveVolume = {vol[0]}, {vol[1]}, {vol[2]}\ninteractiveVolumeOffset = 0, 0, 0\nmouserectLinked = INTERACTIONS:BUS_{k.upper()}\ninteractionFile.0 = InteractionsPreset\\Asobo\\Preflight\\Simple_preflight_interaction{kind_}\n')
 w(C+'/navigation_graph/navigation_graph_preflight.cfg','\n'.join(nd_))
 # Getting out of the cab. MSFS places every exit point once, as the bus loads, so a point that moves is no use (tried 31 Dec 23:00), and its own
-# seat always leads to SPAWN_EXTERIOR, which is also where a flight starts on foot. So the bus has its own seat, whose one way out leads to a second
-# point on the platform. The first try (31 Dec 19:10) crashed the sim while loading: it had two ways out, no marker for the seat and no weight entry.
+# seat always leads to SPAWN_EXTERIOR, which is also where a flight starts on foot. So the bus has its own seat with two ways out: the normal one
+# (start of a flight, Shift+C) outside the doors, and the cab door's onto the platform. MSFS starts a flight on foot through the seat's normal exit, so
+# that one cannot lead to the platform. The first try (31 Dec 19:10) crashed the sim while loading: no marker for the seat and no weight entry.
 # If this one ever does the same, deleting navigation_graph_pilot.cfg is enough to go back to MSFS's own seat.
 P3=lambda x,y,z:f'{x*FT:.3f}, {(y-RISE)*FT:.3f}, {z*FT:.3f}'
 SEATNAME='SEAT_BUS_E200MMC_Cab'
@@ -543,7 +544,8 @@ w(SEATDIR+'/sim.cfg',f'[version]\nmajor = 1\nminor = 0\n\n[fltsim.0]\ntitle = {S
 w(SEATDIR+'/model/model.cfg','[models]\nnormal=\n')
 PRE='FilePath:InteractionsPreset\\Asobo\\Seat\\Seat_pilot_'
 w(SEATDIR+'/navigation_graph/navigation_graph_seat_bus.cfg',f'[version]\nmajor = 1\nminor = 0\n\n[maingraph]\nnodes = PILOT\n\n[node.0]\nname = PILOT\npos = 0, 0, 0\ntag = PILOT\n'
-  f'interactionFile.0 = {PRE}enter#Param:INTERACTION_NAME:SIT_REMOTELY,VARIABLE_TRIGGER:ENTER_AIRCRAFT,ANIMATION_SIT:IDLES_Leaned\ninteractionFile.1 = {PRE}exit#Param:INTERACTION_NAME:EXIT_REMOTELY,VARIABLE_TRIGGER:EXIT_AIRCRAFT,TAG_TELEPORT:SPAWN_EXTERIOR_SECOND\n')
+  f'interactionFile.0 = {PRE}enter#Param:INTERACTION_NAME:SIT_REMOTELY,VARIABLE_TRIGGER:ENTER_AIRCRAFT,ANIMATION_SIT:IDLES_Leaned\ninteractionFile.1 = {PRE}exit#Param:INTERACTION_NAME:EXIT_REMOTELY,VARIABLE_TRIGGER:EXIT_AIRCRAFT,TAG_TELEPORT:SPAWN_EXTERIOR\n'
+  f'interactionFile.2 = {PRE}exit#Param:INTERACTION_NAME:EXIT_REMOTELY_SECOND,VARIABLE_TRIGGER:EXIT_AIRCRAFT_SECOND,TAG_TELEPORT:SPAWN_EXTERIOR_SECOND\n')
 s_=open(C+'/config/aircraft.cfg',encoding='utf-8',newline=None).read()
 w(C+'/config/aircraft.cfg',s_.rstrip()+'\n\n[INTERACTIONMGR.0]\ngraph = navigation_graph_preflight.cfg\n')
 # ------------------------------------------------------------ kneeling: the front sinks 80 mm (Alexander Dennis: first step 320 mm, 240 mm knelt)

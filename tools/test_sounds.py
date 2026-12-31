@@ -226,7 +226,7 @@ print('  doors 0/20/40/60/100% open, barrier back',[run(tok(code),{'L:BUS_DoorPo
 def cfg(p): return open(p,encoding='utf-8').read()
 gph=cfg(C+'/navigation_graph/navigation_graph_pilot.cfg');root=C.split('/SimObjects/')[0]+'/SimObjects/AirplaneParts/Private_Enviro200MMC_Seat';sim=cfg(root+'/sim.cfg');st_=cfg(root+'/navigation_graph/navigation_graph_seat_bus.cfg');val=lambda k,s:re.findall(r'(?mi)^'+k+r' *= *(.+?) *$',s)
 assert val('interactiveObject',gph)==val('title',sim) and os.path.exists(root+'/navigation_graph/'+val('graph',sim)[0]) and os.path.exists(root+'/model/model.cfg')
-assert re.findall(r'TAG_TELEPORT:(\w+)',st_)==['SPAWN_EXTERIOR_SECOND'] and sorted(val('tag',gph))==['PILOT_SEAT','SPAWN_EXTERIOR','SPAWN_EXTERIOR_SECOND'] and val('massSection',gph)==val('name',gph)[-1:]
+assert re.findall(r'TAG_TELEPORT:(\w+)',st_)==['SPAWN_EXTERIOR','SPAWN_EXTERIOR_SECOND'] and sorted(val('tag',gph))==['PILOT_SEAT','SPAWN_EXTERIOR','SPAWN_EXTERIOR_SECOND'] and val('massSection',gph)==val('name',gph)[-1:]
 assert sorted(val('nodes',gph)[0].split(', '))==sorted(val('name',gph)[:3]) and val('stationLoadName',gph)[0] in cfg(C+'/config/flight_model.cfg') and 'massSections' not in gph
 faces=lambda x,y,z,w:(round(2*(x*z+w*y),2),round(1-2*(x*x+y*y),2))
 for f_ in('LOD0','LOD1','LOD2','INT_LOD0','INT_LOD1'):
@@ -234,4 +234,5 @@ for f_ in('LOD0','LOD1','LOD2','INT_LOD0','INT_LOD1'):
   for i,n_ in enumerate(val('modelNode',gph)):
     q=[n for n in h_['nodes'] if n.get('name')==n_];assert len(q)==1,(f_,n_);T_=q[0]['translation'];P_=[float(v)*.3048 for v in val('pos',gph)[i].split(',')];assert max(abs(T_[0]+P_[0]),abs(T_[1]-P_[1]),abs(T_[2]-P_[2]))<.002
     if f_=='INT_LOD0': print('driver point',n_,'left, up, forward',[round(T_[0],2),round(T_[1]+.969375,2),round(T_[2],2)],'faces (left, forward)',faces(*q[0].get('rotation',(0,0,0,1))))
-pk=cfg(paths.WORK+'/Enviro200MMC_Project/PackageDefinitions/private-aircraft-enviro200mmc.xml');assert 'AirplaneParts\\Private_Enviro200MMC_Seat' in pk;ET.fromstring(pk);print('seat, exit point and package entry all agree')
+pk=cfg(paths.WORK+'/Enviro200MMC_Project/PackageDefinitions/private-aircraft-enviro200mmc.xml');assert 'AirplaneParts\\Private_Enviro200MMC_Seat' in pk;ET.fromstring(pk);tr_=re.findall(r'VARIABLE_TRIGGER:(\w+)',st_);assert tr_==['ENTER_AIRCRAFT','EXIT_AIRCRAFT','EXIT_AIRCRAFT_SECOND'] and all('L:1:'+v+',' in int_+ext_ for v in(tr_[0],tr_[2]))
+print('seat, exit points, cab door and package entry all agree')
