@@ -222,10 +222,16 @@ print(f'doorway barrier: shut {shut[0]:.2f} to {shut[1]:.2f} m, slides {move:.2f
 assert shut[0]<=3.43 and shut[1]>=4.75 and shut[1]+move<=wall[1] and shut[0]+move>=wall[0]
 code=html.unescape(re.search(r'<ANIM_NAME>doorway_barrier</ANIM_NAME>\s*<ANIM_CODE>(.*?)</ANIM_CODE>',ext_,re.S).group(1))
 print('  doors 0/20/40/60/100% open, barrier back',[run(tok(code),{'L:BUS_DoorPos':float(p)})[-1] for p in(0,20,40,60,100)])
-# ---- where the driver appears on getting out
-gph=open(C+'/navigation_graph/navigation_graph_pilot.cfg').read();assert 'SPAWN_EXTERIOR\n' in gph and 'SEAT' not in gph
-an=next(a for a in g['animations'] if a['name']=='stepout');w_={c['target']['path']:data(an['samplers'][c['sampler']]['output']) for c in an['channels']};import suspension
-for f_ in('LOD0','LOD1','LOD2','INT_LOD0','INT_LOD1'): h_=json.load(open(C+f'/model/BUS_E200MMC_{f_}.gltf'));assert sum(n.get('name')=='piv_stepout' for n in h_['nodes'])==1 and any(a['name']=='stepout' for a in h_['animations']),f_
-def faces(q): x,y,z,w=q;return round(2*(x*z+w*y),2),round(1-2*(x*x+y*y),2)   # which way forward points: sideways (left is +), along the bus
-for k,i in(('waiting outside',0),('on the platform',-1)): print('step-out marker',k,'left, up, forward',[round(v,2) for v in w_['translation'][i]],'faces (left, forward)',faces(w_['rotation'][i]))
-S=parked();assert not S['L:BUS_StepReady'];tick(S,20);assert not S['L:BUS_StepReady'];S['E:IS AVATAR']=0.;tick(S,2);S['E:IS AVATAR']=1.;tick(S,1);S['E:IS AVATAR']=0.;tick(S,4);assert not S['L:BUS_StepReady'];tick(S,2);assert S['L:BUS_StepReady'];S['E:IS AVATAR']=1.;tick(S,60);assert S['L:BUS_StepReady'];print('it moves after five seconds in the seat, not before, and stays')
+# ---- getting out: every name the seat set-up uses must exist where it should
+def cfg(p): return open(p,encoding='utf-8').read()
+gph=cfg(C+'/navigation_graph/navigation_graph_pilot.cfg');root=C.split('/SimObjects/')[0]+'/SimObjects/AirplaneParts/Private_Enviro200MMC_Seat';sim=cfg(root+'/sim.cfg');st_=cfg(root+'/navigation_graph/navigation_graph_seat_bus.cfg');val=lambda k,s:re.findall(r'(?mi)^'+k+r' *= *(.+?) *$',s)
+assert val('interactiveObject',gph)==val('title',sim) and os.path.exists(root+'/navigation_graph/'+val('graph',sim)[0]) and os.path.exists(root+'/model/model.cfg')
+assert re.findall(r'TAG_TELEPORT:(\w+)',st_)==['SPAWN_EXTERIOR_SECOND'] and sorted(val('tag',gph))==['PILOT_SEAT','SPAWN_EXTERIOR','SPAWN_EXTERIOR_SECOND'] and val('massSection',gph)==val('name',gph)[-1:]
+assert sorted(val('nodes',gph)[0].split(', '))==sorted(val('name',gph)[:3]) and val('stationLoadName',gph)[0] in cfg(C+'/config/flight_model.cfg') and 'massSections' not in gph
+faces=lambda x,y,z,w:(round(2*(x*z+w*y),2),round(1-2*(x*x+y*y),2))
+for f_ in('LOD0','LOD1','LOD2','INT_LOD0','INT_LOD1'):
+  h_=json.load(open(C+f'/model/BUS_E200MMC_{f_}.gltf'))
+  for i,n_ in enumerate(val('modelNode',gph)):
+    q=[n for n in h_['nodes'] if n.get('name')==n_];assert len(q)==1,(f_,n_);T_=q[0]['translation'];P_=[float(v)*.3048 for v in val('pos',gph)[i].split(',')];assert max(abs(T_[0]+P_[0]),abs(T_[1]-P_[1]),abs(T_[2]-P_[2]))<.002
+    if f_=='INT_LOD0': print('driver point',n_,'left, up, forward',[round(T_[0],2),round(T_[1]+.969375,2),round(T_[2],2)],'faces (left, forward)',faces(*q[0].get('rotation',(0,0,0,1))))
+pk=cfg(paths.WORK+'/Enviro200MMC_Project/PackageDefinitions/private-aircraft-enviro200mmc.xml');assert 'AirplaneParts\\Private_Enviro200MMC_Seat' in pk;ET.fromstring(pk);print('seat, exit point and package entry all agree')
