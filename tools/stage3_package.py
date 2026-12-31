@@ -57,6 +57,12 @@ w(f'{OUT}/PackageDefinitions/{PKG}.xml',f'''<?xml version="1.0" encoding="utf-8"
 			<AssetDir>PackageSources\\SimObjects\\Airplanes\\{OBJ}\\</AssetDir>
 			<OutputDir>SimObjects\\Airplanes\\{OBJ}\\</OutputDir>
 		</AssetGroup>
+		<AssetGroup Name="{OBJ}_Seat">
+			<Type>SimObject</Type>
+			<Flags><FSXCompatibility>false</FSXCompatibility></Flags>
+			<AssetDir>PackageSources\\SimObjects\\Misc\\{OBJ}_Seat\\</AssetDir>
+			<OutputDir>SimObjects\\Misc\\{OBJ}_Seat\\</OutputDir>
+		</AssetGroup>
 	</AssetGroups>
 </AssetPackage>
 ''')
@@ -216,12 +222,14 @@ SLIDE={'cab_window_int':('L:BUS_WindowT','Cab window'),'drivers_blind':('L:BUS_B
 SEAT='(A:CAMERA STATE, enum) 2 == if{ (L:1:EXIT_AIRCRAFT, Bool) ! (>L:1:EXIT_AIRCRAFT, Bool) } els{ (L:1:ENTER_AIRCRAFT, Bool) ! (>L:1:ENTER_AIRCRAFT, Bool) }'
 DOORS='(L:BUS_DoorTarget, bool) ! (>L:BUS_DoorTarget, bool)'
 CABDOOR='(L:BUS_CabDoor, bool) ! (>L:BUS_CabDoor, bool)';INCAB='(A:CAMERA STATE, enum) 2 =='
-STEPOUT=f"(L:BUS_CabDoor, bool) ! if{{ 1 (>L:BUS_CabDoor, bool) }} els{{ {INCAB} if{{ {SEAT} }} els{{ 0 (>L:BUS_CabDoor, bool) }} }}"
+GETIN='(L:1:ENTER_AIRCRAFT, Bool) ! (>L:1:ENTER_AIRCRAFT, Bool)'
+# stepping out through the cab door lands on the front platform; MSFS's own Shift+C still puts you outside the bus
+STEPOUT='(L:BUS_CabDoor, bool) ! if{ 1 (>L:BUS_CabDoor, bool) } els{ (L:1:EXIT_AIRCRAFT_SECOND, Bool) ! (>L:1:EXIT_AIRCRAFT_SECOND, Bool) }'
 # part: model, action, tooltip, then for clicks switched on by a zone: centre, size, preset. The rest are ordinary clicks.
-FOOT={'ext_door_button':('ext',DOORS,'Emergency door button'),'int_door_button':('int',DOORS,'Emergency door button'),'cab_door_handle':('int',CABDOOR,'Cab door latch'),'cab_door_noas':('int',STEPOUT,'Cab door: open it, then click again to step out'),
- 'HIT_seat_back':('int',SEAT,'Sit in the cab'),
- 'HIT_door_out':('ext',DOORS,'Emergency door button',(-1.25,1.0,3.28),(12,14,12),''),'HIT_door_in':('int',DOORS,'Emergency door button',(-1.0,2.0,3.7),(10,14,10),'_interior'),
- 'HIT_seat_base':('int',SEAT,'Sit in the cab',(.7,1.3,4.08),(10,14,10),'_interior'),'HIT_cab_door':('int',CABDOOR,'Cab door',(-.05,1.0,4.0),(10,14,10),'_interior')}
+FOOT={'int_door_button':('int',DOORS,'Emergency door button'),'cab_door_handle':('int',CABDOOR,'Cab door latch'),'cab_door_noas':('int',STEPOUT,'Cab door: open it, then click again to step out'),
+ 'ext_door_button':('ext',DOORS,'Emergency door button'),'HIT_door_in2':('ext',DOORS,'Emergency door button'),'HIT_seat_back':('ext',GETIN,'Sit in the cab'),'HIT_cab_door_top':('ext',CABDOOR,'Cab door'),
+ 'HIT_door_out':('ext',DOORS,'Emergency door button',(-1.25,1.0,3.28),(12,14,12),''),'HIT_door_in':('ext',DOORS,'Emergency door button',(-1.0,2.0,3.7),(10,14,10),''),
+ 'HIT_seat_base':('ext',GETIN,'Sit in the cab',(.7,1.3,4.08),(12,14,12),''),'HIT_cab_door':('ext',CABDOOR,'Cab door',(-.05,1.0,4.0),(12,14,12),'')}
 ZONED={k:v for k,v in FOOT.items() if len(v)>3}
 # Rotary controls: mouse wheel (or drag), stopping at each end. variable, last position, middle click, tooltip
 KNOB={'dashboard_switch_lights':('L:BUS_LightMode',2,'(L:BUS_LightMode, number) 0 > if{ (L:BUS_Fog, bool) ! (>L:BUS_Fog, bool) }','Outside lights: wheel turns, middle click pulls out for rear fog')}
@@ -257,7 +265,7 @@ def parts(model,have):
     if model=='int' and nd in SLIDE: b+=slide(nd,*SLIDE[nd])
     if model=='int' and nd in KNOB: b+=knob(nd,*KNOB[nd])
     if b: o+=comp(nd,b)
-  foot=''.join(comp(nd,tpl('ASOBO_GT_Interaction_LeftSingle_Code',NODE_ID=nd,LEFT_SINGLE_CODE=v[1],TOOLTIPID=v[2])+(tpl('ASOBO_GT_Visibility_Code',VISIBILITY_CODE=INCAB+' !') if nd.startswith('HIT_') and model=='int' else '')).replace(f'ID="{nd}"',f'ID="BUS_{nd.upper()}"') for nd,v in FOOT.items() if v[0]==model)
+  foot=''.join(comp(nd,tpl('ASOBO_GT_Interaction_LeftSingle_Code',NODE_ID=nd,LEFT_SINGLE_CODE=v[1],TOOLTIPID=v[2])+(tpl('ASOBO_GT_Visibility_Code',VISIBILITY_CODE=INCAB+' !') if nd.startswith('HIT_') else '')).replace(f'ID="{nd}"',f'ID="BUS_{nd.upper()}"') for nd,v in FOOT.items() if v[0]==model)
   return o+f'\t\t<Component ID="INTERACTIONS">\n{foot}\t\t</Component>\n'
 CONTROLS='''\t\t<Component ID="BUS_Controls">
 			<UseTemplate Name="ASOBO_GT_Update">
@@ -266,7 +274,7 @@ CONTROLS='''\t\t<Component ID="BUS_Controls">
 					0 (&gt;L:BUS_DoorTarget, bool) 0 (&gt;L:BUS_DoorPos, number) 0 (&gt;L:BUS_Hazard, bool) 0 (&gt;L:BUS_Signal, number) 0 (&gt;L:BUS_Destination, number)
 					(E:SIMULATION TIME, second) (&gt;L:BUS_LastT, number) 0 (&gt;L:BUS_BlinkT, number) 0 (&gt;L:BUS_Blink, bool)
 					@AIRSTART@
-					0 (&gt;L:BUS_Pick, number) 0 (&gt;L:BUS_Key, bool) 0 (&gt;L:BUS_Sent, bool) 0 (&gt;L:BUS_CabDoor, bool) @MOVE0@
+					0 (&gt;L:BUS_Pick, number) 0 (&gt;L:BUS_Key, bool) 0 (&gt;L:BUS_Sent, bool) 0 (&gt;L:BUS_CabDoor, bool) 0 (&gt;L:1:EXIT_AIRCRAFT_SECOND, Bool) @MOVE0@
 					0 (&gt;L:BUS_LightMode, number) 0 (&gt;L:BUS_LastBeam, bool) 0 (&gt;L:BUS_LastTaxi, bool) 0 (&gt;L:BUS_Fog, bool) -1 (&gt;L:BUS_LastInside1, number) -1 (&gt;L:BUS_LastInside2, number) -1 (&gt;L:BUS_LastInside3, number) 0 (&gt;L:BUS_DoorLightT, number) 0 (&gt;L:BUS_DoorLight, bool) 0 (&gt;L:BUS_LightCab, bool) 0 (&gt;L:BUS_LightLower, bool)
 					0 (&gt;L:BUS_SweepT, number) 0 (&gt;L:BUS_Sweep, number) (A:ELECTRICAL MASTER BATTERY, bool) (&gt;L:BUS_LastBattery, bool)
 					(A:FLAPS HANDLE INDEX, number) (&gt;L:BUS_LastFlaps, number)
@@ -381,11 +389,40 @@ nd_=['[VERSION]\nmajor = 1\nminor = 0\n','[MainGraph.0]\nnodes = '+', '.join('BU
 for i,(k,(_,_,_,(x,y,z),vol,kind_)) in enumerate(ZONED.items()):
   nd_.append(f'[Node.{i}]\nname = BUS_{k.upper()}\ncoordinate_system = relative\npos = {x*FT:.3f}, {(y-RISE)*FT:.3f}, {z*FT:.3f}\npbh = 0, 0, 0\ntag = NONE\ninteractiveVolume = {vol[0]}, {vol[1]}, {vol[2]}\ninteractiveVolumeOffset = 0, 0, 0\nmouserectLinked = INTERACTIONS:BUS_{k.upper()}\ninteractionFile.0 = InteractionsPreset\\Asobo\\Preflight\\Simple_preflight_interaction{kind_}\n')
 w(C+'/navigation_graph/navigation_graph_preflight.cfg','\n'.join(nd_))
+# the driver's seat: a helper object that seats the avatar and offers two ways out. The start point is left as MSFS sets it
+P3=lambda x,y,z:f'{x*FT:.3f}, {(y-RISE)*FT:.3f}, {z*FT:.3f}'
+w(C+'/navigation_graph/navigation_graph_pilot.cfg',f'''[VERSION]
+major = 1
+minor = 0
+
+[MainGraph.0]
+nodes = BUS_DRIVER, BUS_PLATFORM
+coordinate_system = relative
+
+[Node.0]
+name = BUS_DRIVER
+tag = PILOT_SEAT
+pos = {P3(.70,.865,4.5)}
+pbh = 0, 0, 0
+interactiveObject = SEAT_BUS_E200MMC_Driver
+
+[Node.1]
+name = BUS_PLATFORM
+tag = SPAWN_EXTERIOR_SECOND
+pos = {P3(-.58,.48,4.25)}
+pbh = 0, 0, 180
+projectOnGround = false
+''')
+SEATDIR=f'{OUT}/PackageSources/SimObjects/Misc/{OBJ}_Seat'
+w(SEATDIR+'/sim.cfg','[VERSION]\nmajor = 1\nminor = 0\n\n[fltsim.0]\ntitle = SEAT_BUS_E200MMC_Driver\nmodel =\ntexture =\n\n[INTERACTIONMGR.0]\ngraph = navigation_graph_seat_bus.cfg\n\n[General]\ncategory = SimpleObjectSim\n')
+w(SEATDIR+'/model/model.cfg','[models]\nnormal=\n')
+exit_=lambda i,x:f'interactionFile.{i} = FilePath: InteractionsPreset\\Asobo\\Seat\\Seat_pilot_exit #Param: INTERACTION_NAME:EXIT_REMOTELY{x}, VARIABLE_TRIGGER:EXIT_AIRCRAFT{x}, TAG_TELEPORT:SPAWN_EXTERIOR{x}\n'
+w(SEATDIR+'/navigation_graph/navigation_graph_seat_bus.cfg','[VERSION]\nmajor = 1\nminor = 0\n\n[MainGraph.0]\nnodes = PILOT\n\n[Node.0]\nname = PILOT\npos = 0, 0, 0\ntag = PILOT\ninteractionFile.0 = FilePath: InteractionsPreset\\Asobo\\Seat\\Seat_pilot_enter #Param: INTERACTION_NAME:SIT_REMOTELY, VARIABLE_TRIGGER:ENTER_AIRCRAFT, ANIMATION_SIT:IDLES_Leaned\n'+exit_(1,'')+exit_(2,'_SECOND'))
 s_=open(C+'/config/aircraft.cfg',encoding='utf-8',newline=None).read()
 w(C+'/config/aircraft.cfg',s_.rstrip()+'\n\n[INTERACTIONMGR.0]\ngraph = navigation_graph_preflight.cfg\n')
 G=lambda n_:str(uuid.uuid5(uuid.NAMESPACE_URL,'enviro200mmc-'+n_))
 wheel=lambda side:f'(A:{side} WHEEL ROTATION ANGLE, radians) 15.9155 * 100 %'
-ext=CONTROLS+drv+anim('door_front',DOOR)+anim('door_rear',DOOR)+anim('steering_left',STEER)+anim('steering_right',STEER)+''.join(anim('wheel_'+a,wheel(b),True) for a,b in(('front_left','LEFT'),('rear_left','LEFT'),('front_right','RIGHT'),('rear_right','RIGHT')))+''.join(anim('susp_'+a,f'(A:CONTACT POINT COMPRESSION:{i}, percent)') for i,a in enumerate(('front_left','front_right','rear_left','rear_right')))+anim('wheelchair_ramp','0')+anim('cab_window','(L:BUS_WindowPos, number)')+anim('wiper_left','0')+anim('wiper_right','0')+parts('ext',nodes('BUS_E200MMC_LOD0.gltf'))
+ext=CONTROLS+drv+anim('door_front',DOOR)+anim('door_rear',DOOR)+anim('steering_left',STEER)+anim('steering_right',STEER)+''.join(anim('wheel_'+a,wheel(b),True) for a,b in(('front_left','LEFT'),('rear_left','LEFT'),('front_right','RIGHT'),('rear_right','RIGHT')))+''.join(anim('susp_'+a,f'(A:CONTACT POINT COMPRESSION:{i}, percent)') for i,a in enumerate(('front_left','front_right','rear_left','rear_right')))+anim('cab_door','(L:BUS_CabDoorPos, number)')+anim('wheelchair_ramp','0')+anim('cab_window','(L:BUS_WindowPos, number)')+anim('wiper_left','0')+anim('wiper_right','0')+parts('ext',nodes('BUS_E200MMC_LOD0.gltf'))
 tacho='(L:BUS_v, number) abs 3.6 * 129 / 100 * 100 min (L:BUS_Sweep, number) max';rev='(L:BUS_RPM, number) 3000 / 100 * 100 min (L:BUS_Sweep, number) max'
 inn=anim('door_front',DOOR)+anim('door_rear',DOOR)+anim('steering_wheel',STEER)+anim('needle_speed',tacho)+anim('needle_revs',rev)+anim('needle_air1','(L:BUS_Air1, number) 10 * 0 max 100 min')+anim('needle_air2','(L:BUS_Air2, number) 10 * 0 max 100 min')+anim('light_knob','(L:BUS_LightMode, number) 50 *')+anim('cab_door','(L:BUS_CabDoorPos, number)')+anim('cab_window','(L:BUS_WindowPos, number)')+anim('blind_front','(L:BUS_BlindFrontPos, number)')+anim('blind_side','(L:BUS_BlindSidePos, number)')+anim('light_knob_pull','(L:BUS_Fog, bool) 100 *')+anim('switch_cab_light','(L:BUS_LightCab, bool) 100 *')+anim('switch_lower_saloon','(L:BUS_LightLower, bool) 100 *')+anim('switch_upper_saloon','0')+anim('parking_brake_lever','(A:BRAKE PARKING POSITION, bool) 100 *')+parts('int',nodes('BUS_E200MMC_INT_LOD0.gltf'))
 w(C+'/model/BUS_E200MMC.xml',model(G('ext'),[('BUS_E200MMC_LOD0.gltf',25),('BUS_E200MMC_LOD1.gltf',8),('BUS_E200MMC_LOD2.gltf',0.5)],ext))

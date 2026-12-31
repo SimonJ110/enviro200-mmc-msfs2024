@@ -1,7 +1,7 @@
 # Queue
 
 ## Requested
-- [ ] **Avatar:** leaving the driver's seat puts the avatar underground. Spawn it on board instead, on the front ramp area just inside the entrance door. (Lead: a `SPAWN_EXTERIOR` node in `navigation_graph_pilot.cfg`.)
+- [ ] **Avatar:** confirm in the sim: step out onto the front platform (`SPAWN_EXTERIOR_SECOND`), clicks on foot from the outside model, solid seats and cab walls, cab door that blocks. Then narrow the aisle to suit and make the passenger doors solid when shut.
 - [ ] **Emergency door buttons:** make them work in avatar (walk-around) mode, so the doors can be opened from inside and outside on foot.
 - [ ] **Driver's seat:** click the seat to enter or leave the cab, moving between driving and walking around on board.
 - [ ] **Kneeling:** the up/down bus button (`dashboard_button_22_a` up, `dashboard_button_22_b` down) lowers the bus for boarding. In OMSI it takes 5 s to go down, 2.5 s to rise, and cancels when the parking brake is released.

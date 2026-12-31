@@ -214,21 +214,44 @@ for k,u,v in(('x',.758,.677),('y',.861,.677),('i',.861,.364),('f',.758,.206)):
 def invisible(name,solid):
   m=bpy.data.materials.new(name);m.use_nodes=True;used.add(m);setp(m,material_type='msfs_invisible',collision_material=solid);return m
 SOLID,TARGET=invisible('walk_solid',True),invisible('click_target',False)
+def finish(name,v,f,mat,k):
+  me=bpy.data.meshes.new(name);me.from_pydata(v,[],f);b_=bmesh.new();b_.from_mesh(me);bmesh.ops.recalc_face_normals(b_,faces=b_.faces);bmesh.ops.triangulate(b_,faces=b_.faces);b_.to_mesh(me);b_.free()
+  me.uv_layers.new(name='UVMap');me.materials.append(mat);o=bpy.data.objects.new(name,me);C['Bus shared'].objects.link(o);kind[name]=k
 def shape(name,profile,axis,a,b,mat,k):   # a closed prism: outline in (sideways or lengthways, height), stretched from a to b
   n=len(profile);P=lambda u,z,t:(t,u,z) if axis=='x' else (u,t,z);v=[P(u,z,t) for t in(a,b) for u,z in profile]
   f=[tuple(range(n)),tuple(range(2*n-1,n-1,-1))]+[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)]
-  me=bpy.data.meshes.new(name);me.from_pydata(v,[],f);b_=bmesh.new();b_.from_mesh(me);bmesh.ops.recalc_face_normals(b_,faces=b_.faces);bmesh.ops.triangulate(b_,faces=b_.faces);b_.to_mesh(me);b_.free()
-  me.uv_layers.new(name='UVMap');me.materials.append(mat);o=bpy.data.objects.new(name,me);C['Bus shared'].objects.link(o);kind[name]=k
+  finish(name,v,f,mat,k)
 def box(name,x,y,z,mat,k): shape(name,[(y[0],z[0]),(y[1],z[0]),(y[1],z[1]),(y[0],z[1])],'x',x[0],x[1],mat,k)
+def plan(name,outline,z0,z1): # a wall drawn from above: outline in (sideways, lengthways), from height z0 to z1
+  n=len(outline);v=[(x,y,z) for z in(z0,z1) for x,y in outline];f=[tuple(range(n)),tuple(range(2*n-1,n-1,-1))]+[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)]
+  finish(name,v,f,SOLID,'ext')
 shape('COL_floor',[(-5.1,.43),(2.3,.43),(3.9,.93),(5.6,1.02),(5.6,0),(-5.1,0)],'x',-1.22,1.22,SOLID,'ext')
 shape('COL_entrance',[(1.2,.43),(2.35,.06),(2.35,-.4),(1.2,-.4)],'y',-4.8,-3.42,SOLID,'ext')
 shape('COL_cab',[(.45,.43),(-.35,.865),(-1.22,.865),(-1.22,.1),(.45,.1)],'y',-4.7,-3.72,SOLID,'ext')
-for n_c,x_,y_ in(('left',(1.22,1.27),(-3.38,6.25)),('right',(-1.27,-1.22),(-5.2,6.25)),('back',(-1.25,1.25),(5.7,6.28)),('front',(-1.25,1.25),(-5.22,-5.0))): box('COL_'+n_c,x_,y_,(.2,2.7),SOLID,'ext')
+for n_c,x_,y_ in(('left',(1.22,1.27),(-3.38,6.25)),('right',(-1.27,-1.22),(-5.2,6.25)),('back',(-1.25,1.25),(5.35,6.28)),('front',(-1.25,1.25),(-5.22,-5.0))): box('COL_'+n_c,x_,y_,(.2,2.7),SOLID,'ext')
+# seats and panels. The real aisle is only .45 m between seat edges and the avatar's width is not published, so the clear
+# width shrinks towards the back: how far he can walk shows how wide the avatar is.
+WALL=(.3,2.6)
+box('COL_front_left',(.60,1.23),(-3.40,-2.12),WALL,SOLID,'ext');box('COL_front_right',(-1.23,-.50),(-3.40,-2.27),WALL,SOLID,'ext')
+box('COL_flip_left',(1.04,1.23),(-2.13,-.71),WALL,SOLID,'ext');box('COL_flip_right',(-1.23,-1.04),(-2.28,-.87),WALL,SOLID,'ext')
+AISLE=((-.72,.95,.50),(.94,2.35,.45),(2.34,3.85,.40),(3.84,5.36,.35))
+for i,(y0,y1,h_) in enumerate(AISLE):
+  box(f'COL_seats_left_{i}',(h_,1.23),(y0,y1),WALL,SOLID,'ext');box(f'COL_seats_right_{i}',(-1.23,-h_),(y0-(.16 if i==0 else 0),y1),WALL,SOLID,'ext')
+# cab: dashboard and front panel, back wall, driver's seat
+plan('COL_cab_front',[(.28,-5.1),(.25,-4.72),(.06,-4.38),(-.30,-4.62),(-1.23,-4.62),(-1.23,-5.1)],.3,2.6)
+plan('COL_cab_back',[(-.34,-3.62),(-.50,-3.38),(-1.23,-3.38),(-1.23,-3.62)],.3,2.6)
+box('COL_cab_seat',(-.93,-.48),(-4.4,-3.76),(.5,2.2),SOLID,'ext')
+# On foot MSFS only listens to clicks in the outside model, so every target lives there
 box('HIT_door_out',(1.255,1.265),(-3.42,-3.15),(.72,1.09),TARGET,'ext')
-box('HIT_door_in',(.95,1.15),(-3.9,-3.5),(2.39,2.41),TARGET,'int')
-box('HIT_seat_base',(-.91,-.48),(-4.4,-3.96),(1.2,1.42),TARGET,'int')
-box('HIT_seat_back',(-.91,-.48),(-3.95,-3.76),(1.45,1.83),TARGET,'int')
-box('HIT_cab_door',(.05,.06),(-4.3,-3.72),(.75,1.25),TARGET,'int')
+box('HIT_door_in',(.95,1.15),(-3.9,-3.5),(2.36,2.41),TARGET,'ext')
+box('HIT_door_in2',(.60,.94),(-3.9,-3.5),(2.36,2.41),TARGET,'ext')
+box('HIT_seat_base',(-.93,-.46),(-4.42,-3.96),(1.1,1.44),TARGET,'ext')
+box('HIT_seat_back',(-.93,-.46),(-3.96,-3.74),(1.45,2.0),TARGET,'ext')
+# these three swing with the cab door. Its own axes: height, along the door, thickness
+def on_door(name,h_,grow,mat):
+  c0,c1=[mathutils.Vector(dr.bound_box[i]) for i in(0,6)];lo=[h_[0],c0.y-grow,c0.z-grow];hi=[h_[1],c1.y+grow,c1.z+grow]
+  box(name,(lo[0],hi[0]),(lo[1],hi[1]),(lo[2],hi[2]),mat,'ext');o=D[name];o.parent=dr.parent;o.matrix_parent_inverse=dr.matrix_parent_inverse.copy();o.matrix_basis=dr.matrix_basis.copy()
+on_door('COL_cab_door',(-.385,1.5),0,SOLID);on_door('HIT_cab_door',(-.385,.45),.02,TARGET);on_door('HIT_cab_door_top',(.46,1.615),.02,TARGET)
 # ---- suspension: wheels move with the spring compression MSFS reports (0-100% of travel)
 import suspension as SU
 for var,an_ in(('Axle_Suspension_0_L','susp_front_left'),('Axle_Suspension_0_R','susp_front_right'),('Axle_Suspension_1_L','susp_rear_left'),('Axle_Suspension_1_R','susp_rear_right')):
