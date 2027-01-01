@@ -34,13 +34,13 @@ First drivable, walkable version. Tested in MSFS 2024 except where noted.
 - Walk on through the front doors, down the aisle to the back seats, and click the driver's seat to sit down.
 - Solid floor, seats, panels and cab walls. The cab door blocks the way when open, and the front doors when shut.
 - Emergency door buttons inside and outside.
-- Middle click the cab door from the driver's seat to step out.
+- A driver's seat set-up of the bus's own. Flights start on foot outside the front doors, and Shift+C steps out there too. Middle clicking the cab door is meant to lead to the front platform, but see Known issues.
 
 **Sounds**
-- Engine note that follows revs, gears and load, plus the starter, Voith retarder, idle in gear, tyres, doors, indicators, reversing beeper, switches, air and kneeling. Each is placed where it belongs on the bus.
+- Engine note that follows revs, gears and load, plus the starter, Voith retarder, idle in gear, tyres, doors, indicators, reversing beeper, switches, air, kneeling, horn, wipers, washers, ramp and stop bells. Each is placed where it belongs on the bus.
 
 **Tools**
-- Automatic checks for the package, sounds, air system, kneeling and master switch.
+- Automatic checks for the package, sounds, air system, kneeling, master switch, stalk, wipers, ramp, bells, front doors and driver's seat.
 
 ### Fixed
 - The bus spawned in the air or fell through the ground.
@@ -51,9 +51,8 @@ First drivable, walkable version. Tested in MSFS 2024 except where noted.
 - The air tanks could charge without the engine running.
 - Clicks did nothing on foot: they have to be in the outside model, and MSFS's camera state still reports the cockpit while walking.
 - The seat click covered everything else in the cab.
-
-### Removed
-- A driver's seat helper of our own, meant to let you step out onto the front platform. The sim crashed as the bus loaded, and the crash stopped once it was taken out.
+- The first driver's seat set-up crashed the sim as the bus loaded. The current one has a marker in the cab and a weight entry, and loads.
+- The wiper speed wheel did nothing: two names differed only in capitals, which MSFS treats as the same.
 
 ### Known issues
 - Middle clicking the cab door puts you at the front platform but down on the road, not on the floor. Use Shift+C to step out, which puts you outside the front doors.
